@@ -14,9 +14,11 @@
 <header class="top">
   <a class="brand" href="#/"><img src="icons/icon-192.png" alt=""><span>OFPPT Hub</span></a>
   <nav>
-    <a href="#/" data-nav="home">Tableau de bord</a>
-    <a href="#/classeur" data-nav="classeur">Classeur</a>
-    <a href="#/settings" data-nav="settings">Réglages</a>
+    <a href="#/" data-nav="home"><i>⌂</i>Accueil</a>
+    <a href="#/claude" data-nav="claude"><i>✉</i>Claude</a>
+    <a href="#/docs" data-nav="docs"><i>▤</i>Documents</a>
+    <a href="#/classeur" data-nav="classeur"><i>❐</i>Classeur</a>
+    <a href="#/settings" data-nav="settings"><i>⚙</i>Réglages</a>
   </nav>
   <button id="syncBtn" class="sync" title="Synchroniser"><span id="syncDot" class="dot"></span><span id="syncText">…</span></button>
 </header>
@@ -26,6 +28,8 @@
   <iframe id="viewerFrame" title="Leçon"></iframe>
 </div>
 <div id="toast" class="toast" hidden></div>
+<script src="ops.js"></script>
+<script src="native.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

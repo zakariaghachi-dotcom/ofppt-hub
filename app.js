@@ -1,7 +1,9 @@
 /* OFPPT Hub — offline-first teaching hub. Data lives in Google Drive (hub.json), served by the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '1.0.0';
-const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync' };
+const APP_VERSION = '2.0.0';
+const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
+const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion' };
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ls = {
@@ -60,18 +62,7 @@ function upcoming() {
 }
 
 /* ---------- operations (applied locally now, on Drive at next sync) ---------- */
-function applyOp(data, op) {
-  const g = data.groups.find(x => x.id === op.group); if (!g) return;
-  if (op.type === 'sessionDone') {
-    const s = g.sessions.find(x => x.n === op.n); if (!s) return;
-    s.doneDate = op.date; s.doneHours = op.hours; s.absents = op.absents || []; if (op.content) s.contentDone = op.content; if (op.notes) s.notes = op.notes;
-  } else if (op.type === 'sessionUndo') {
-    const s = g.sessions.find(x => x.n === op.n); if (!s) return;
-    s.doneDate = ''; s.doneHours = null; s.absents = [];
-  } else if (op.type === 'assessmentField') {
-    const a = g.assessments.find(x => x.type === op.assessment); if (a) a[op.field] = op.value;
-  }
-}
+function applyOp(data, op) { return HubOps.apply(data, op); }
 function queue(op) {
   op.at = new Date().toISOString();
   const p = ls.get(LS.pending, []); p.push(op); ls.set(LS.pending, p);
@@ -97,7 +88,7 @@ async function sync(manual = false) {
     const pending = ls.get(LS.pending, []);
     let res;
     if (pending.length) {
-      res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, ops: pending }) });
+      res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, ops: pending, device: DEVICE }) });
     } else {
       res = await fetch(`${api}?action=data&key=${encodeURIComponent(key)}&t=${Date.now()}`);
     }
@@ -108,7 +99,7 @@ async function sync(manual = false) {
     if (pending.length) { const now = ls.get(LS.pending, []); ls.set(LS.pending, now.slice(pending.length)); }
     DATA = data; ls.get(LS.pending, []).forEach(op => applyOp(DATA, op));
     ls.set(LS.data, DATA); ls.set(LS.lastSync, Date.now());
-    render(); if (manual) toast('Synchronisé avec Drive');
+    render(); scheduleNotifications(); flushInbox(); refreshDocs(); if (manual) toast('Synchronisé avec Drive');
   } catch (e) {
     console.warn(e); setSync('off', 'Erreur synchro'); if (manual) toast('Synchro impossible : ' + e.message);
     syncing = false; return;
@@ -148,12 +139,12 @@ async function downloadAll() {
 /* ---------- views ---------- */
 function vHome() {
   const al = alerts(), up = upcoming();
-  return `
+  return `${whatsNew()}
   <h1>Bonjour ${esc((DATA.trainer.nom || '').split(' ').slice(-1)[0])}</h1>
   <p class="muted">Année de formation ${esc(DATA.year)} · ${DATA.groups.length} groupe(s) · ${DATA.groups.reduce((a, g) => a + g.hours, 0)} h</p>
   ${al.length ? `<h2>À faire</h2>${al.map(a => `<div class="alert ${a.late ? 'late' : ''}"><b>${esc(a.g.code)}</b> · ${esc(a.text)}</div>`).join('')}` : ''}
   <h2>Prochaines séances</h2>
-  ${up.length ? `<div class="list">${up.map(({ g, s }) => `<a class="row" href="#/group/${g.id}/s/${s.n}"><span class="n">S${s.n}</span><span class="t"><b>${esc(g.code)} · ${esc(s.title)}</b><span class="muted small">${fmt(s.plannedDate)} · ${s.hours} h</span></span><span class="pill">${daysTo(s.plannedDate) === 0 ? "Aujourd'hui" : 'J-' + daysTo(s.plannedDate)}</span></a>`).join('')}</div>` : `<p class="muted small">Aucune séance datée. Les dates arrivent avec l'emploi du temps.</p>`}
+  ${up.length ? `<div class="list">${up.map(({ g, s }) => `<a class="row" href="#/group/${g.id}/s/${s.n}"><span class="n">S${s.n}</span><span class="t"><b>${esc(g.code)} · ${esc(s.title)}</b><span class="muted small">${fmt(s.plannedDate)}${s.plannedTime ? ' · ' + esc(s.plannedTime) : ''} · ${s.hours} h</span></span><span class="pill">${daysTo(s.plannedDate) === 0 ? "Aujourd'hui" : 'J-' + daysTo(s.plannedDate)}</span></a>`).join('')}</div>` : `<p class="muted small">Aucune séance datée. Les dates arrivent avec l'emploi du temps.</p>`}
   <h2>Groupes</h2>
   <div class="grid">${DATA.groups.map(g => `
     <a class="card" href="#/group/${g.id}" style="border-top:4px solid ${esc(g.color || '#1F4A85')}">
@@ -235,7 +226,7 @@ function vClasseur() {
   const monthEnd = i => iso(new Date(i < 4 ? y0 : y0 + 1, (i < 4 ? 9 + i : i - 4 + 1), 0));
   const cumul = (g, end) => g.sessions.reduce((a, s) => a + (s.doneDate && s.doneDate <= end ? (s.doneHours ?? s.hours) : 0), 0);
   const signer = `<div class="sign">Émargement du Directeur Pédagogique : ______________________</div>`;
-  return `<div class="noprint actions"><button class="primary" onclick="window.print()">Imprimer / Enregistrer en PDF</button><span class="muted small" style="align-self:center">Toujours à jour avec les dernières données.</span></div>
+  return `<div class="noprint actions">${NATIVE ? '<a class="btn primary" href="#/docs">Classeur PDF (Documents)</a>' : '<button class="primary" onclick="window.print()">Imprimer / Enregistrer en PDF</button>'}<span class="muted small" style="align-self:center">Toujours à jour avec les dernières données.</span></div>
   <div class="doc">
   <section class="page cover">
     <div class="small">ROYAUME DU MAROC · Office de la Formation Professionnelle et de la Promotion du Travail</div>
@@ -330,12 +321,136 @@ function vSettings() {
     <div class="actions"><button class="primary" data-act="save">Enregistrer</button><button data-act="sync">Synchroniser maintenant</button></div>
     <p class="small muted">Dernière synchro : ${last ? new Date(last).toLocaleString('fr-FR') : '—'} · Changements en attente : ${p.length}</p>
   </div>
-  <div class="card" style="margin-top:14px"><h3>Leçons hors ligne</h3>
-    <p class="small muted">${offlineKeys.size} leçon(s) enregistrée(s) sur cet appareil.</p>
-    <div class="actions"><button data-act="dlall">Télécharger toutes les leçons</button></div></div>
-  <div class="card" style="margin-top:14px"><h3>Installer l'application</h3>
+  <div class="card" style="margin-top:14px"><h3>Documents et leçons hors ligne</h3>
+    <p class="small muted">${offlineKeys.size} fichier(s) enregistré(s) sur cet appareil. Ils se mettent à jour tout seuls à chaque synchro.</p>
+    <div class="actions"><button data-act="dlall">Mettre à jour maintenant</button></div></div>
+  ${NATIVE ? '' : `<div class="card" style="margin-top:14px"><h3>Installer l'application</h3>
     <p class="small">PC (Chrome ou Edge) : icône « Installer » dans la barre d'adresse. Android (Chrome) : menu ⋮ → « Installer l'application » ou « Ajouter à l'écran d'accueil ».</p>
-    <p class="small muted">Version ${APP_VERSION}</p></div>`;
+    </div>`}<p class="small muted" style="margin-top:14px">OFPPT Hub version ${APP_VERSION} · ${NATIVE ? 'Android' : 'Web'}</p>`;
+}
+
+/* ---------- app → Claude inbox (queued offline, sent when online) ---------- */
+const OUTQ = 'hub.outq';
+function b64(file) { return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(file); }); }
+async function shrinkImage(file) {
+  if (!/^image\//.test(file.type)) return file;
+  const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = URL.createObjectURL(file); });
+  const max = 2000, sc = Math.min(1, max / Math.max(img.width, img.height));
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise(ok => c.toBlob(b => ok(new File([b], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' })), 'image/jpeg', 0.85));
+}
+async function queueInbox(item) {
+  const q = ls.get(OUTQ, []); q.push(Object.assign({ at: new Date().toISOString() }, item));
+  try { ls.set(OUTQ, q); } catch { throw new Error('Mémoire pleine : connectez-vous pour envoyer les éléments en attente'); }
+  flushInbox();
+}
+let flushing = false;
+async function flushInbox() {
+  const api = ls.get(LS.api), key = ls.get(LS.key);
+  if (flushing || !api || !navigator.onLine) return;
+  flushing = true;
+  try {
+    let q = ls.get(OUTQ, []);
+    while (q.length) {
+      const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, action: 'inbox', item: q[0], device: DEVICE }) });
+      const j = await r.json(); if (!j.ok) throw new Error(j.error || 'envoi');
+      q = ls.get(OUTQ, []).slice(1); ls.set(OUTQ, q);
+    }
+  } catch (e) { console.warn(e); }
+  flushing = false; if (location.hash.startsWith('#/claude')) render();
+}
+function vClaude() {
+  const q = ls.get(OUTQ, []);
+  const gopts = DATA.groups.map(g => `<option value="${esc(g.id)}">${esc(g.code)}</option>`).join('');
+  return `<h1>Envoyer à Claude</h1>
+  <p class="muted small">Une ligne suffit : séance faite, absents, changement d'emploi du temps, idée de leçon… Joignez une photo (feuille d'absence, emploi du temps) ou un fichier (export ZipGrade, liste des stagiaires). Claude met le hub à jour.</p>
+  <div class="card"><form id="claudeForm">
+    <label style="margin-top:0">Message</label><textarea name="text" rows="4" placeholder="GCOTP S4 faite, 5 h, absents : Amine, Sara"></textarea>
+    <div class="kv" style="margin:0"><div><label style="margin-top:0">Groupe (facultatif)</label><select name="group"><option value="">—</option>${gopts}</select></div>
+    <div><label style="margin-top:0">Pièce jointe</label><input type="file" name="file" accept="image/*,.pdf,.csv,.xlsx,.xls,.docx,.txt"></div></div>
+    <div class="actions"><button class="primary" type="submit">Envoyer</button><label class="btn" style="margin:0;color:var(--ink)">📷 Photo<input type="file" name="photo" accept="image/*" capture="environment" hidden></label></div>
+  </form></div>
+  <p class="small muted">${q.length ? `${q.length} envoi(s) en attente de connexion.` : 'Tout est envoyé.'} Claude traite la boîte de réception plusieurs fois par jour.</p>
+  ${q.length ? `<div class="list">${q.map(x => `<div class="row"><span class="t"><b>${esc(x.text || x.name || x.kind)}</b><span class="muted small">${new Date(x.at).toLocaleString('fr-FR')}</span></span><span class="pill warn">En attente</span></div>`).join('')}</div>` : ''}`;
+}
+
+/* ---------- documents (PDFs Claude produces) + lessons, cached offline ---------- */
+let docsBusy = false;
+async function refreshDocs() {
+  const api = ls.get(LS.api), key = ls.get(LS.key);
+  if (docsBusy || !api || !navigator.onLine) return;
+  docsBusy = true;
+  try { const j = await (await fetch(`${api}?action=docs&key=${encodeURIComponent(key)}`)).json(); if (!j.error) { ls.set(LS.docs, j); autoCacheDocs(j); } } catch (e) { console.warn(e); }
+  docsBusy = false; if (location.hash.startsWith('#/docs')) render();
+}
+async function autoCacheDocs(j) {
+  // keep every document and lesson available offline (newer version replaces older)
+  for (const f of [...(j.documents || []), ...(j.lessons || [])]) {
+    try { const have = await idb.get(f.id); if (!have || (have.modified || '') < f.modified) { await fetchFile(f.id, f.modified); } } catch (e) { console.warn(e); }
+  }
+  await refreshOfflineKeys(); if (location.hash.startsWith('#/docs')) render();
+}
+async function fetchFile(id, modified) {
+  const api = ls.get(LS.api), key = ls.get(LS.key);
+  const j = await (await fetch(`${api}?action=file&id=${encodeURIComponent(id)}&key=${encodeURIComponent(key)}`)).json();
+  if (j.error) throw new Error(j.error);
+  await idb.put(id, { name: j.name, mime: j.mime, html: j.content, base64: j.base64, modified: modified || new Date().toISOString(), at: Date.now() });
+  offlineKeys.add(id);
+}
+function fileBlob(f) {
+  if (f.base64) { const bin = atob(f.base64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: f.mime }); }
+  return new Blob([f.html || ''], { type: f.mime && f.mime !== 'application/json' ? f.mime : 'text/html' });
+}
+async function openDoc(id) {
+  let f = await idb.get(id);
+  if (!f) { if (!navigator.onLine) return toast('Pas encore disponible hors ligne'); toast('Téléchargement…'); await fetchFile(id); f = await idb.get(id); }
+  if (/html/.test(f.mime || 'text/html') && !f.base64) { $('#viewerTitle').textContent = f.name; $('#viewerFrame').src = URL.createObjectURL(fileBlob(f)); $('#viewer').hidden = false; return; }
+  if (NATIVE && window.HubNative) return window.HubNative.openFile(f.name, f.mime, f.base64 || btoa(unescape(encodeURIComponent(f.html || ''))));
+  const url = URL.createObjectURL(fileBlob(f)); const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  if (!/pdf|image/.test(f.mime)) a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+}
+async function shareDoc(id) {
+  const f = await idb.get(id); if (!f) return toast('Téléchargez d\'abord le document');
+  if (NATIVE && window.HubNative) return window.HubNative.shareFile(f.name, f.mime, f.base64 || btoa(unescape(encodeURIComponent(f.html || ''))));
+  const file = new File([fileBlob(f)], f.name, { type: f.mime });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: f.name });
+  toast('Partage non disponible ici : ouvrez puis envoyez depuis le lecteur');
+}
+function vDocs() {
+  const j = ls.get(LS.docs, { documents: [], lessons: [] });
+  const icon = m => /pdf/.test(m) ? 'PDF' : /sheet|excel|csv/.test(m) ? 'XLS' : /word|document/.test(m) ? 'DOC' : /html/.test(m) ? 'WEB' : 'FIC';
+  const row = f => `<div class="row"><span class="pill">${icon(f.mime)}</span><span class="t"><b>${esc(f.name)}</b><span class="muted small">${new Date(f.modified).toLocaleDateString('fr-FR')} · ${offlineKeys.has(f.id) ? 'hors ligne ✓' : 'en ligne'}</span></span>
+    <button data-act="opendoc" data-id="${esc(f.id)}">Ouvrir</button><button data-act="sharedoc" data-id="${esc(f.id)}" title="Envoyer (Gmail, WhatsApp…)">Envoyer</button></div>`;
+  return `<h1>Documents</h1><p class="muted small">Classeur pédagogique, fiches, examens, relevés… préparés par Claude et gardés sur cet appareil pour le hors ligne.</p>
+  <div class="list">${(j.documents || []).length ? j.documents.map(row).join('') : '<p class="muted small">Aucun document pour le moment.</p>'}</div>
+  <h2>Leçons</h2><div class="list">${(j.lessons || []).length ? j.lessons.map(row).join('') : '<p class="muted small">Les leçons hors ligne apparaîtront ici.</p>'}</div>`;
+}
+
+/* ---------- reminders (native notifications on the phone) ---------- */
+function reminderList() {
+  const out = []; let id = 1000;
+  const at = (date, time) => { const d = parseD(date); if (!d) return null; const [h, m] = (time || '07:30').split(':').map(Number); d.setHours(h, m || 0, 0, 0); return d; };
+  for (const g of DATA.groups) {
+    for (const s of g.sessions) if (!s.doneDate && s.plannedDate) {
+      const d = at(s.plannedDate, s.plannedTime); if (!d) continue;
+      if (s.plannedTime) d.setMinutes(d.getMinutes() - 30);
+      if (d > new Date()) out.push({ id: id++, title: `${g.code} · Séance ${s.n}${s.plannedTime ? ' à ' + s.plannedTime : " aujourd'hui"}`, body: s.title, at: d });
+    }
+  }
+  for (const a of alerts()) { const d = at(a.when, '09:00'); if (d) { d.setDate(d.getDate() - 1); if (d > new Date()) out.push({ id: id++, title: `${a.g.code} · Échéance demain`, body: a.text, at: d }); } }
+  return out.slice(0, 60);
+}
+async function scheduleNotifications() {
+  if (!NATIVE || !window.HubNative) return;
+  try { await window.HubNative.schedule(reminderList()); } catch (e) { console.warn(e); }
+}
+
+/* ---------- what's new ---------- */
+const WHATS_NEW = { '2.0.0': ['Application Android + ordinateur, synchronisées avec Drive sans connexion Google', 'Envoyer à Claude : messages, photos et fichiers, même hors ligne', 'Documents : classeur et fiches disponibles hors ligne, envoi par Gmail / WhatsApp', 'Rappels de séances et d\'échéances (téléphone)'] };
+function whatsNew() {
+  const seen = ls.get(LS.seenVersion); if (seen === APP_VERSION || !WHATS_NEW[APP_VERSION]) return '';
+  return `<div class="card" style="border-left:4px solid var(--navy2);border-radius:0;margin-bottom:14px"><b>Nouveau dans la version ${APP_VERSION}</b><ul class="small">${WHATS_NEW[APP_VERSION].map(x => `<li>${esc(x)}</li>`).join('')}</ul><button data-act="seen">OK</button></div>`;
 }
 
 /* ---------- router ---------- */
@@ -347,6 +462,8 @@ function render() {
   else if ((m = h.match(/^#\/group\/([^/]+)/))) { const g = groupById(m[1]); app.innerHTML = g ? vGroup(g) : vHome(); }
   else if (h.startsWith('#/classeur')) app.innerHTML = vClasseur();
   else if (h.startsWith('#/settings')) app.innerHTML = vSettings();
+  else if (h.startsWith('#/claude')) app.innerHTML = vClaude();
+  else if (h.startsWith('#/docs')) app.innerHTML = vDocs();
   else app.innerHTML = vHome();
   syncLabel();
 }
@@ -356,12 +473,30 @@ document.addEventListener('click', async e => {
   try {
     if (act === 'save') { ls.set(LS.api, $('#apiIn').value.trim()); ls.set(LS.key, $('#keyIn').value.trim()); toast('Enregistré'); sync(true); }
     else if (act === 'sync') sync(true);
-    else if (act === 'dlall') { toast('Téléchargement des leçons…'); await downloadAll(); }
-    else if (act === 'open') { const g = groupById(m[1]); const s = g.sessions.find(x => x.n === +m[2]); await openLesson(b.dataset.id, `${g.code} · S${s.n} · ${s.title}`); }
+    else if (act === 'dlall') { toast('Mise à jour des documents hors ligne…'); docsBusy = false; await refreshDocs(); toast('Documents à jour'); }
+    else if (act === 'open') await openDoc(b.dataset.id);
+    else if (act === 'opendoc') await openDoc(b.dataset.id);
+    else if (act === 'sharedoc') await shareDoc(b.dataset.id);
+    else if (act === 'seen') { ls.set(LS.seenVersion, APP_VERSION); render(); }
     else if (act === 'undo' && m) queue({ type: 'sessionUndo', group: m[1], n: +m[2] });
   } catch (err) { toast(err.message); }
 });
-document.addEventListener('submit', e => {
+document.addEventListener('change', async e => {
+  if (e.target.name === 'photo' && e.target.files[0]) { const f = e.target.closest('form'); f.requestSubmit(); }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id === 'claudeForm') {
+    e.preventDefault(); const f = new FormData(e.target);
+    const file = (f.get('photo') && f.get('photo').size ? f.get('photo') : null) || (f.get('file') && f.get('file').size ? f.get('file') : null);
+    const text = (f.get('text') || '').trim();
+    if (!text && !file) return toast('Écrivez un message ou joignez un fichier');
+    try {
+      const item = { kind: file ? (/^image/.test(file.type) ? 'photo' : 'file') : 'note', text, group: f.get('group') || '' };
+      if (file) { const sm = await shrinkImage(file); if (sm.size > 8e6) return toast('Fichier trop lourd (8 Mo max)'); item.name = sm.name; item.mime = sm.type || 'application/octet-stream'; item.base64 = await b64(sm); }
+      await queueInbox(item); toast(navigator.onLine ? 'Envoyé à Claude' : 'Enregistré : sera envoyé à la connexion'); render();
+    } catch (err) { toast(err.message); }
+    return;
+  }
   if (e.target.id !== 'doneForm') return; e.preventDefault();
   const m = location.hash.match(/^#\/group\/([^/]+)\/s\/(\d+)/), f = new FormData(e.target);
   queue({ type: 'sessionDone', group: m[1], n: +m[2], date: f.get('date'), hours: +f.get('hours'), absents: f.getAll('abs'), content: f.get('content') || '' });
@@ -370,7 +505,8 @@ document.addEventListener('submit', e => {
 let toastT; function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3200); }
 $('#syncBtn').onclick = () => sync(true);
 window.addEventListener('hashchange', render);
-window.addEventListener('online', () => sync());
+window.hubResume = () => { sync(); flushInbox(); };
+window.addEventListener('online', () => { sync(); flushInbox(); });
 window.addEventListener('offline', syncLabel);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
 
@@ -382,6 +518,6 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   DATA = ls.get(LS.data);
   if (!DATA) { try { DATA = await (await fetch('demo-data.json')).json(); } catch { DATA = { year: '', trainer: {}, groups: [], competences: [], perfectionnement: [], formationsAnnee: [], activites: [] }; } }
   await refreshOfflineKeys();
-  render(); sync();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);
+  render(); sync(); scheduleNotifications();
+  if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);
 })();
