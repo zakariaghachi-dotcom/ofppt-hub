@@ -1,0 +1,950 @@
+{
+ "schema": 1,
+ "updated": "2026-11-26T13:40:56.794960Z",
+ "year": "2026/2027",
+ "trainer": {
+  "nom": "GHACHI Zakaria",
+  "matricule": "",
+  "grade": "",
+  "dateRecrutement": "",
+  "diplome": "",
+  "dateDiplome": "",
+  "specialiteOrigine": "Anglais",
+  "specialiteAffectation": "Anglais",
+  "dateAffectation": "",
+  "bilan": "",
+  "directionRegionale": "",
+  "etablissement": "",
+  "secteur": "Langues · Anglais"
+ },
+ "competences": [],
+ "perfectionnement": [],
+ "formationsAnnee": [],
+ "activites": [],
+ "groups": [
+  {
+   "id": "gcotp201",
+   "code": "GCOTP201",
+   "sample": true,
+   "filiere": "Génie Civil option Travaux Publics",
+   "filiereCode": "GCOTP",
+   "niveau": "TS",
+   "annee": "2ème année",
+   "module": "Anglais technique",
+   "moduleCode": "EGTS203",
+   "hours": 40,
+   "sessionLength": 5,
+   "effectif": 20,
+   "color": "#C9891D",
+   "startDate": "",
+   "endDate": "",
+   "objectif": "Communiquer en anglais dans des situations professionnelles du génie civil et des travaux publics (niveau A2 → B1).",
+   "timetable": "",
+   "courseHub": "https://claude.ai/artifact/Wo2DwxCYfZMKB9LE7GF3JS",
+   "sources": {
+    "drif": "Référentiel de la filière GCOTP (DRIF)",
+    "urd": "",
+    "internet": "myway.ac.ma (fiche filière)",
+    "personnels": "Diaporamas interactifs, banque de leçons et d'évaluations (OFPPT Hub)"
+   },
+   "students": [],
+   "sessions": [
+    {
+     "n": 1,
+     "hours": 5,
+     "title": "Construction site safety & organization",
+     "objective": "Give a site-safety induction briefing using imperatives and sequence connectors.",
+     "lessonUrl": "https://claude.ai/artifact/51bu7Zc1JjLAPof51xsu3X",
+     "lessonFileId": "",
+     "plannedDate": "",
+     "doneDate": "",
+     "doneHours": null,
+     "contentDone": "",
+     "absents": [],
+     "notes": "",
+     "prep": {
+      "espace": "Salle de cours",
+      "prerequis": "",
+      "supports": "Vidéoprojecteur · diaporama interactif · haut-parleurs",
+      "phases": [
+       {
+        "phase": "Introduction / Motivation",
+        "steps": [
+         {
+          "label": "Warm-up",
+          "content": "Photo annotée d'un chantier : identifier les EPI et les dangers",
+          "strategy": "Plénière · photo annotée",
+          "minutes": 15
+         },
+         {
+          "label": "Objectifs et plan",
+          "content": "Rappel de la séance précédente · présentation des objectifs",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       },
+       {
+        "phase": "Développement",
+        "steps": [
+         {
+          "label": "Vocabulaire",
+          "content": "EPI, dangers, signalisation (8 termes FR/EN)",
+          "strategy": "Cartes FR/EN · répétition · exercice interactif",
+          "minutes": 35
+         },
+         {
+          "label": "Lecture",
+          "content": "Règlement de sécurité d'un chantier",
+          "strategy": "Lecture silencieuse · questions par sous-compétence",
+          "minutes": 40
+         },
+         {
+          "label": "Grammaire",
+          "content": "Impératifs + connecteurs de séquence (first, then, after that, finally)",
+          "strategy": "Découverte guidée · exercices interactifs",
+          "minutes": 40
+         },
+         {
+          "label": "Fonctions langagières",
+          "content": "Donner des consignes de sécurité",
+          "strategy": "Dialogue modèle · écoute · répétition en binômes",
+          "minutes": 35
+         }
+        ]
+       },
+       {
+        "phase": "Application / Synthèse",
+        "steps": [
+         {
+          "label": "Expression orale",
+          "content": "Briefing d'accueil d'un nouvel ouvrier",
+          "strategy": "Jeu de rôle Rôle A / Rôle B en binômes",
+          "minutes": 45
+         },
+         {
+          "label": "Production",
+          "content": "Rédiger une consigne de sécurité pour le panneau du chantier",
+          "strategy": "Individuel · modèle puis tâche différente",
+          "minutes": 35
+         },
+         {
+          "label": "Jeu",
+          "content": "Hazard Hunt",
+          "strategy": "Deux équipes · diaporama",
+          "minutes": 30
+         }
+        ]
+       },
+       {
+        "phase": "Évaluation formative & prochaine séance",
+        "steps": [
+         {
+          "label": "Quiz de sortie",
+          "content": "10 questions sur le vocabulaire et les impératifs",
+          "strategy": "Quiz interactif · correction immédiate",
+          "minutes": 15
+         },
+         {
+          "label": "Prochaine séance",
+          "content": "Annonce du thème suivant · travail à faire",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "n": 2,
+     "hours": 5,
+     "title": "Reading plans & technical drawings",
+     "objective": "Describe a site layout from a plan to a colleague using prepositions of place.",
+     "lessonUrl": "https://claude.ai/artifact/Q9Tzgq5JF9XAfkdNJ5veFh",
+     "lessonFileId": "",
+     "plannedDate": "",
+     "doneDate": "",
+     "doneHours": null,
+     "contentDone": "",
+     "absents": [],
+     "notes": "",
+     "prep": {
+      "espace": "Salle de cours",
+      "prerequis": "",
+      "supports": "Vidéoprojecteur · diaporama interactif · haut-parleurs",
+      "phases": [
+       {
+        "phase": "Introduction / Motivation",
+        "steps": [
+         {
+          "label": "Warm-up",
+          "content": "Plan de masse annoté : repérer les éléments",
+          "strategy": "Plénière · photo annotée",
+          "minutes": 15
+         },
+         {
+          "label": "Objectifs et plan",
+          "content": "Rappel de la séance précédente · présentation des objectifs",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       },
+       {
+        "phase": "Développement",
+        "steps": [
+         {
+          "label": "Vocabulaire",
+          "content": "Plans, coupes, échelle, légende (8 termes FR/EN)",
+          "strategy": "Cartes FR/EN · répétition · exercice interactif",
+          "minutes": 35
+         },
+         {
+          "label": "Lecture",
+          "content": "Note de chantier décrivant un plan",
+          "strategy": "Lecture silencieuse · questions par sous-compétence",
+          "minutes": 40
+         },
+         {
+          "label": "Grammaire",
+          "content": "Prépositions de lieu (next to, opposite, between, behind…)",
+          "strategy": "Découverte guidée · exercices interactifs",
+          "minutes": 40
+         },
+         {
+          "label": "Fonctions langagières",
+          "content": "Décrire l'emplacement d'un élément",
+          "strategy": "Dialogue modèle · écoute · répétition en binômes",
+          "minutes": 35
+         }
+        ]
+       },
+       {
+        "phase": "Application / Synthèse",
+        "steps": [
+         {
+          "label": "Expression orale",
+          "content": "Décrire l'implantation du chantier à un collègue",
+          "strategy": "Jeu de rôle Rôle A / Rôle B en binômes",
+          "minutes": 45
+         },
+         {
+          "label": "Production",
+          "content": "Description écrite d'un plan",
+          "strategy": "Individuel · modèle puis tâche différente",
+          "minutes": 35
+         },
+         {
+          "label": "Jeu",
+          "content": "Plan Detective",
+          "strategy": "Deux équipes · diaporama",
+          "minutes": 30
+         }
+        ]
+       },
+       {
+        "phase": "Évaluation formative & prochaine séance",
+        "steps": [
+         {
+          "label": "Quiz de sortie",
+          "content": "Quiz prépositions + vocabulaire des plans",
+          "strategy": "Quiz interactif · correction immédiate",
+          "minutes": 15
+         },
+         {
+          "label": "Prochaine séance",
+          "content": "Annonce du thème suivant · travail à faire",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "n": 3,
+     "hours": 5,
+     "title": "Formal workplace communication",
+     "objective": "Write a formal email and make a professional call to request information and report a delay.",
+     "lessonUrl": "https://claude.ai/artifact/RE9ea3FKoiH87jQQw4dS1n",
+     "lessonFileId": "",
+     "plannedDate": "",
+     "doneDate": "",
+     "doneHours": null,
+     "contentDone": "",
+     "absents": [],
+     "notes": "",
+     "prep": {
+      "espace": "Salle de cours",
+      "prerequis": "",
+      "supports": "Vidéoprojecteur · diaporama interactif · haut-parleurs",
+      "phases": [
+       {
+        "phase": "Introduction / Motivation",
+        "steps": [
+         {
+          "label": "Warm-up",
+          "content": "Tri de phrases formelles / informelles",
+          "strategy": "Plénière · photo annotée",
+          "minutes": 15
+         },
+         {
+          "label": "Objectifs et plan",
+          "content": "Rappel de la séance précédente · présentation des objectifs",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       },
+       {
+        "phase": "Développement",
+        "steps": [
+         {
+          "label": "Vocabulaire",
+          "content": "Vocabulaire de l'e-mail et de l'appel professionnel (8 termes FR/EN)",
+          "strategy": "Cartes FR/EN · répétition · exercice interactif",
+          "minutes": 35
+         },
+         {
+          "label": "Lecture",
+          "content": "E-mail d'un fournisseur",
+          "strategy": "Lecture silencieuse · questions par sous-compétence",
+          "minutes": 40
+         },
+         {
+          "label": "Grammaire",
+          "content": "Demandes polies : Could you… / I would be grateful if…",
+          "strategy": "Découverte guidée · exercices interactifs",
+          "minutes": 40
+         },
+         {
+          "label": "Fonctions langagières",
+          "content": "Demander une information par téléphone",
+          "strategy": "Dialogue modèle · écoute · répétition en binômes",
+          "minutes": 35
+         }
+        ]
+       },
+       {
+        "phase": "Application / Synthèse",
+        "steps": [
+         {
+          "label": "Expression orale",
+          "content": "Appel au client pour signaler un retard et s'excuser",
+          "strategy": "Jeu de rôle Rôle A / Rôle B en binômes",
+          "minutes": 45
+         },
+         {
+          "label": "Production",
+          "content": "Rédiger un e-mail formel",
+          "strategy": "Individuel · modèle puis tâche différente",
+          "minutes": 35
+         },
+         {
+          "label": "Jeu",
+          "content": "Formal or Informal?",
+          "strategy": "Deux équipes · diaporama",
+          "minutes": 30
+         }
+        ]
+       },
+       {
+        "phase": "Évaluation formative & prochaine séance",
+        "steps": [
+         {
+          "label": "Quiz de sortie",
+          "content": "Quiz de sortie · annonce du CC1 (S1–S3)",
+          "strategy": "Quiz interactif · correction immédiate",
+          "minutes": 15
+         },
+         {
+          "label": "Prochaine séance",
+          "content": "Annonce du thème suivant · travail à faire",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "n": 4,
+     "hours": 5,
+     "title": "Earthworks & foundations",
+     "objective": "Explain an excavation and foundation sequence using the present simple passive.",
+     "lessonUrl": "https://claude.ai/artifact/6Ms7jGEgzWNo8gBhHrSkeA",
+     "lessonFileId": "",
+     "plannedDate": "",
+     "doneDate": "",
+     "doneHours": null,
+     "contentDone": "",
+     "absents": [],
+     "notes": "",
+     "prep": {
+      "espace": "Salle de cours",
+      "prerequis": "",
+      "supports": "Vidéoprojecteur · diaporama interactif · haut-parleurs",
+      "phases": [
+       {
+        "phase": "Introduction / Motivation",
+        "steps": [
+         {
+          "label": "Warm-up",
+          "content": "Photo annotée : engins de terrassement",
+          "strategy": "Plénière · photo annotée",
+          "minutes": 15
+         },
+         {
+          "label": "Objectifs et plan",
+          "content": "Rappel de la séance précédente · présentation des objectifs",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       },
+       {
+        "phase": "Développement",
+        "steps": [
+         {
+          "label": "Vocabulaire",
+          "content": "Terrassement, fondations, engins (8 termes FR/EN)",
+          "strategy": "Cartes FR/EN · répétition · exercice interactif",
+          "minutes": 35
+         },
+         {
+          "label": "Lecture",
+          "content": "Procédure d'exécution des fondations",
+          "strategy": "Lecture silencieuse · questions par sous-compétence",
+          "minutes": 40
+         },
+         {
+          "label": "Grammaire",
+          "content": "Passif au présent simple",
+          "strategy": "Découverte guidée · exercices interactifs",
+          "minutes": 40
+         },
+         {
+          "label": "Fonctions langagières",
+          "content": "Expliquer une procédure",
+          "strategy": "Dialogue modèle · écoute · répétition en binômes",
+          "minutes": 35
+         }
+        ]
+       },
+       {
+        "phase": "Application / Synthèse",
+        "steps": [
+         {
+          "label": "Expression orale",
+          "content": "Expliquer la séquence des travaux à un client",
+          "strategy": "Jeu de rôle Rôle A / Rôle B en binômes",
+          "minutes": 45
+         },
+         {
+          "label": "Production",
+          "content": "Présentation orale de 2 min « Site Briefing »",
+          "strategy": "Individuel · modèle puis tâche différente",
+          "minutes": 35
+         },
+         {
+          "label": "Jeu",
+          "content": "Foundation Sequence Race",
+          "strategy": "Deux équipes · diaporama",
+          "minutes": 30
+         }
+        ]
+       },
+       {
+        "phase": "Évaluation formative & prochaine séance",
+        "steps": [
+         {
+          "label": "Quiz de sortie",
+          "content": "Quiz passif + vocabulaire",
+          "strategy": "Quiz interactif · correction immédiate",
+          "minutes": 15
+         },
+         {
+          "label": "Prochaine séance",
+          "content": "Annonce du thème suivant · travail à faire",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "n": 5,
+     "hours": 5,
+     "title": "Construction materials",
+     "objective": "Compare concrete, steel and aggregates and recommend a material to a client.",
+     "lessonUrl": "https://claude.ai/artifact/2dYavzeSHZPUwXDDhMHVHd",
+     "lessonFileId": "",
+     "plannedDate": "",
+     "doneDate": "",
+     "doneHours": null,
+     "contentDone": "",
+     "absents": [],
+     "notes": "",
+     "prep": {
+      "espace": "Salle de cours",
+      "prerequis": "",
+      "supports": "Vidéoprojecteur · diaporama interactif · haut-parleurs",
+      "phases": [
+       {
+        "phase": "Introduction / Motivation",
+        "steps": [
+         {
+          "label": "Warm-up",
+          "content": "Photo annotée : matériaux sur chantier",
+          "strategy": "Plénière · photo annotée",
+          "minutes": 15
+         },
+         {
+          "label": "Objectifs et plan",
+          "content": "Rappel de la séance précédente · présentation des objectifs",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       },
+       {
+        "phase": "Développement",
+        "steps": [
+         {
+          "label": "Vocabulaire",
+          "content": "Béton, acier, granulats, propriétés (8 termes FR/EN)",
+          "strategy": "Cartes FR/EN · répétition · exercice interactif",
+          "minutes": 35
+         },
+         {
+          "label": "Lecture",
+          "content": "Fiche technique de matériaux",
+          "strategy": "Lecture silencieuse · questions par sous-compétence",
+          "minutes": 40
+         },
+         {
+          "label": "Grammaire",
+          "content": "Comparatifs et superlatifs",
+          "strategy": "Découverte guidée · exercices interactifs",
+          "minutes": 40
+         },
+         {
+          "label": "Fonctions langagières",
+          "content": "Recommander une solution",
+          "strategy": "Dialogue modèle · écoute · répétition en binômes",
+          "minutes": 35
+         }
+        ]
+       },
+       {
+        "phase": "Application / Synthèse",
+        "steps": [
+         {
+          "label": "Expression orale",
+          "content": "Conseiller un client sur le choix d'un matériau",
+          "strategy": "Jeu de rôle Rôle A / Rôle B en binômes",
+          "minutes": 45
+         },
+         {
+          "label": "Production",
+          "content": "Présentation « Material Pitch »",
+          "strategy": "Individuel · modèle puis tâche différente",
+          "minutes": 35
+         },
+         {
+          "label": "Jeu",
+          "content": "Material Match-Up",
+          "strategy": "Deux équipes · diaporama",
+          "minutes": 30
+         }
+        ]
+       },
+       {
+        "phase": "Évaluation formative & prochaine séance",
+        "steps": [
+         {
+          "label": "Quiz de sortie",
+          "content": "Quiz comparatifs + vocabulaire",
+          "strategy": "Quiz interactif · correction immédiate",
+          "minutes": 15
+         },
+         {
+          "label": "Prochaine séance",
+          "content": "Annonce du thème suivant · travail à faire",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "n": 6,
+     "hours": 5,
+     "title": "Job market skills: the job interview",
+     "objective": "Handle a job interview for a site technician post using the present perfect and future forms.",
+     "lessonUrl": "https://claude.ai/artifact/KUn549LdbyUswHgnQgQVh7",
+     "lessonFileId": "",
+     "plannedDate": "",
+     "doneDate": "",
+     "doneHours": null,
+     "contentDone": "",
+     "absents": [],
+     "notes": "",
+     "prep": {
+      "espace": "Salle de cours",
+      "prerequis": "",
+      "supports": "Vidéoprojecteur · diaporama interactif · haut-parleurs",
+      "phases": [
+       {
+        "phase": "Introduction / Motivation",
+        "steps": [
+         {
+          "label": "Warm-up",
+          "content": "Photo annotée : entretien d'embauche",
+          "strategy": "Plénière · photo annotée",
+          "minutes": 15
+         },
+         {
+          "label": "Objectifs et plan",
+          "content": "Rappel de la séance précédente · présentation des objectifs",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       },
+       {
+        "phase": "Développement",
+        "steps": [
+         {
+          "label": "Vocabulaire",
+          "content": "CV, lettre de motivation, annonce, qualifications (8 termes FR/EN)",
+          "strategy": "Cartes FR/EN · répétition · exercice interactif",
+          "minutes": 35
+         },
+         {
+          "label": "Lecture",
+          "content": "Offre d'emploi de technicien de chantier",
+          "strategy": "Lecture silencieuse · questions par sous-compétence",
+          "minutes": 40
+         },
+         {
+          "label": "Grammaire",
+          "content": "Present perfect (since, ever, yet) + futur (will, going to, present continuous)",
+          "strategy": "Découverte guidée · exercices interactifs",
+          "minutes": 40
+         },
+         {
+          "label": "Fonctions langagières",
+          "content": "Se présenter et parler de son expérience",
+          "strategy": "Dialogue modèle · écoute · répétition en binômes",
+          "minutes": 35
+         }
+        ]
+       },
+       {
+        "phase": "Application / Synthèse",
+        "steps": [
+         {
+          "label": "Expression orale",
+          "content": "Entretien d'embauche simulé",
+          "strategy": "Jeu de rôle Rôle A / Rôle B en binômes",
+          "minutes": 45
+         },
+         {
+          "label": "Production",
+          "content": "Profil de CV puis e-mail de candidature",
+          "strategy": "Individuel · modèle puis tâche différente",
+          "minutes": 35
+         },
+         {
+          "label": "Jeu",
+          "content": "Job Interview Relay",
+          "strategy": "Deux équipes · diaporama",
+          "minutes": 30
+         }
+        ]
+       },
+       {
+        "phase": "Évaluation formative & prochaine séance",
+        "steps": [
+         {
+          "label": "Quiz de sortie",
+          "content": "Quiz de sortie · annonce du CC2 (S4–S6)",
+          "strategy": "Quiz interactif · correction immédiate",
+          "minutes": 15
+         },
+         {
+          "label": "Prochaine séance",
+          "content": "Annonce du thème suivant · travail à faire",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "n": 7,
+     "hours": 5,
+     "title": "Road construction & VRD",
+     "objective": "Check road and drainage works for compliance using modals of obligation.",
+     "lessonUrl": "https://claude.ai/artifact/4dstTYogJdxi6psJLPp7nD",
+     "lessonFileId": "",
+     "plannedDate": "",
+     "doneDate": "",
+     "doneHours": null,
+     "contentDone": "",
+     "absents": [],
+     "notes": "",
+     "prep": {
+      "espace": "Salle de cours",
+      "prerequis": "",
+      "supports": "Vidéoprojecteur · diaporama interactif · haut-parleurs",
+      "phases": [
+       {
+        "phase": "Introduction / Motivation",
+        "steps": [
+         {
+          "label": "Warm-up",
+          "content": "Coupe annotée d'une chaussée",
+          "strategy": "Plénière · photo annotée",
+          "minutes": 15
+         },
+         {
+          "label": "Objectifs et plan",
+          "content": "Rappel de la séance précédente · présentation des objectifs",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       },
+       {
+        "phase": "Développement",
+        "steps": [
+         {
+          "label": "Vocabulaire",
+          "content": "Couches de chaussée, assainissement, VRD (8 termes FR/EN)",
+          "strategy": "Cartes FR/EN · répétition · exercice interactif",
+          "minutes": 35
+         },
+         {
+          "label": "Lecture",
+          "content": "Guide de contrôle des travaux routiers",
+          "strategy": "Lecture silencieuse · questions par sous-compétence",
+          "minutes": 40
+         },
+         {
+          "label": "Grammaire",
+          "content": "Modaux d'obligation (must, mustn't, have to)",
+          "strategy": "Découverte guidée · exercices interactifs",
+          "minutes": 40
+         },
+         {
+          "label": "Fonctions langagières",
+          "content": "Signaler une non-conformité",
+          "strategy": "Dialogue modèle · écoute · répétition en binômes",
+          "minutes": 35
+         }
+        ]
+       },
+       {
+        "phase": "Application / Synthèse",
+        "steps": [
+         {
+          "label": "Expression orale",
+          "content": "Réunion après un essai de compactage non conforme",
+          "strategy": "Jeu de rôle Rôle A / Rôle B en binômes",
+          "minutes": 45
+         },
+         {
+          "label": "Production",
+          "content": "Note au sous-traitant puis rapport de non-conformité",
+          "strategy": "Individuel · modèle puis tâche différente",
+          "minutes": 35
+         },
+         {
+          "label": "Jeu",
+          "content": "Road Layer Sequencer",
+          "strategy": "Deux équipes · diaporama",
+          "minutes": 30
+         }
+        ]
+       },
+       {
+        "phase": "Évaluation formative & prochaine séance",
+        "steps": [
+         {
+          "label": "Quiz de sortie",
+          "content": "Quiz modaux + vocabulaire",
+          "strategy": "Quiz interactif · correction immédiate",
+          "minutes": 15
+         },
+         {
+          "label": "Prochaine séance",
+          "content": "Annonce du thème suivant · travail à faire",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "n": 8,
+     "hours": 5,
+     "title": "Project planning & professional communication",
+     "objective": "Take part in a site progress meeting using customer-service language (review) · EFM in the last 2 h.",
+     "lessonUrl": "",
+     "lessonFileId": "",
+     "plannedDate": "",
+     "doneDate": "",
+     "doneHours": null,
+     "contentDone": "",
+     "absents": [],
+     "notes": "",
+     "prep": {
+      "espace": "Salle de cours",
+      "prerequis": "",
+      "supports": "Vidéoprojecteur · diaporama interactif · haut-parleurs",
+      "phases": [
+       {
+        "phase": "Introduction / Motivation",
+        "steps": [
+         {
+          "label": "Warm-up",
+          "content": "Photo annotée : réunion de chantier",
+          "strategy": "Plénière · photo annotée",
+          "minutes": 15
+         },
+         {
+          "label": "Objectifs et plan",
+          "content": "Rappel de la séance précédente · présentation des objectifs",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       },
+       {
+        "phase": "Développement",
+        "steps": [
+         {
+          "label": "Vocabulaire",
+          "content": "Planning, avancement, réunion (révision)",
+          "strategy": "Cartes FR/EN · répétition · exercice interactif",
+          "minutes": 35
+         },
+         {
+          "label": "Lecture",
+          "content": "Compte rendu de réunion de chantier",
+          "strategy": "Lecture silencieuse · questions par sous-compétence",
+          "minutes": 40
+         },
+         {
+          "label": "Grammaire",
+          "content": "Révision des structures du module",
+          "strategy": "Découverte guidée · exercices interactifs",
+          "minutes": 40
+         },
+         {
+          "label": "Fonctions langagières",
+          "content": "Prendre la parole en réunion",
+          "strategy": "Dialogue modèle · écoute · répétition en binômes",
+          "minutes": 35
+         }
+        ]
+       },
+       {
+        "phase": "Application / Synthèse",
+        "steps": [
+         {
+          "label": "Expression orale",
+          "content": "Simulation de réunion d'avancement",
+          "strategy": "Jeu de rôle Rôle A / Rôle B en binômes",
+          "minutes": 45
+         },
+         {
+          "label": "Production",
+          "content": "—",
+          "strategy": "Individuel · modèle puis tâche différente",
+          "minutes": 35
+         },
+         {
+          "label": "Jeu",
+          "content": "Site Meeting Roulette",
+          "strategy": "Deux équipes · diaporama",
+          "minutes": 30
+         }
+        ]
+       },
+       {
+        "phase": "Évaluation formative & prochaine séance",
+        "steps": [
+         {
+          "label": "Quiz de sortie",
+          "content": "EFM (2 h)",
+          "strategy": "Quiz interactif · correction immédiate",
+          "minutes": 15
+         },
+         {
+          "label": "Prochaine séance",
+          "content": "Annonce du thème suivant · travail à faire",
+          "strategy": "Plénière",
+          "minutes": 5
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ],
+   "assessments": [
+    {
+     "type": "Diagnostic",
+     "afterSession": 0,
+     "plannedDate": "",
+     "doneDate": "",
+     "files": []
+    },
+    {
+     "type": "CC1",
+     "afterSession": 3,
+     "covers": "S1–S3",
+     "plannedDate": "",
+     "doneDate": "",
+     "files": []
+    },
+    {
+     "type": "CC2",
+     "afterSession": 6,
+     "covers": "S4–S6",
+     "plannedDate": "",
+     "doneDate": "",
+     "files": []
+    },
+    {
+     "type": "EFM",
+     "afterSession": 8,
+     "covers": "S1–S7",
+     "plannedDate": "",
+     "proposalSent": "",
+     "doneDate": "",
+     "gradesReturned": "",
+     "resultsPosted": "",
+     "files": []
+    }
+   ],
+   "marks": {},
+   "stage": null
+  }
+ ],
+ "log": []
+}
