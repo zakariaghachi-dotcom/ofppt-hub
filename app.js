@@ -139,7 +139,8 @@ async function downloadAll() {
 /* ---------- views ---------- */
 function vHome() {
   const al = alerts(), up = upcoming();
-  return `${whatsNew()}
+  const setupCard = ls.get(LS.api) ? '' : `<div class="sample">Mode démo. Pour connecter vos données Drive : <a href="#/settings">Réglages → Lien de configuration</a>.</div>`;
+  return `${whatsNew()}${setupCard}
   <h1>Bonjour ${esc((DATA.trainer.nom || '').split(' ').slice(-1)[0])}</h1>
   <p class="muted">Année de formation ${esc(DATA.year)} · ${DATA.groups.length} groupe(s) · ${DATA.groups.reduce((a, g) => a + g.hours, 0)} h</p>
   ${al.length ? `<h2>À faire</h2>${al.map(a => `<div class="alert ${a.late ? 'late' : ''}"><b>${esc(a.g.code)}</b> · ${esc(a.text)}</div>`).join('')}` : ''}
@@ -316,6 +317,8 @@ function vSettings() {
   return `<h1>Réglages</h1>
   <div class="card"><h3>Synchronisation avec Google Drive</h3>
     <p class="small muted">${api ? 'Connecté à votre script Drive.' : 'Mode démo : données d\'exemple. Ouvrez votre lien de configuration pour connecter Drive.'}</p>
+    <label>Lien de configuration (copiez-le depuis le document « lien de configuration » dans Drive)</label><input id="linkIn" placeholder="https://zakariaghachi-dotcom.github.io/ofppt-hub/#/setup?api=…">
+    <div class="actions"><button class="primary" data-act="link">Configurer avec ce lien</button></div>
     <label>Adresse du script (Apps Script)</label><input id="apiIn" value="${esc(api)}" placeholder="https://script.google.com/macros/s/…/exec">
     <label>Clé privée</label><input id="keyIn" type="password" value="${esc(ls.get(LS.key) || '')}">
     <div class="actions"><button class="primary" data-act="save">Enregistrer</button><button data-act="sync">Synchroniser maintenant</button></div>
@@ -325,7 +328,7 @@ function vSettings() {
     <p class="small muted">${offlineKeys.size} fichier(s) enregistré(s) sur cet appareil. Ils se mettent à jour tout seuls à chaque synchro.</p>
     <div class="actions"><button data-act="dlall">Mettre à jour maintenant</button></div></div>
   ${NATIVE ? '' : `<div class="card" style="margin-top:14px"><h3>Installer l'application</h3>
-    <p class="small">PC (Chrome ou Edge) : icône « Installer » dans la barre d'adresse. Android (Chrome) : menu ⋮ → « Installer l'application » ou « Ajouter à l'écran d'accueil ».</p>
+    <p class="small"><b>Téléphone Android :</b> <a href="download/OFPPT-Hub.apk">télécharger l'application Android (APK)</a>, puis ouvrez le fichier pour l'installer.</p><p class="small">PC (Chrome ou Edge) : icône « Installer » dans la barre d'adresse. Android (Chrome) : menu ⋮ → « Installer l'application » ou « Ajouter à l'écran d'accueil ».</p>
     </div>`}<p class="small muted" style="margin-top:14px">OFPPT Hub version ${APP_VERSION} · ${NATIVE ? 'Android' : 'Web'}</p>`;
 }
 
@@ -471,6 +474,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, m = location.hash.match(/^#\/group\/([^/]+)\/s\/(\d+)/);
   try {
+    if (act === 'link') { const v = $('#linkIn').value.trim(), q = new URLSearchParams((v.split('#/setup?')[1] || '')); if (!q.get('api') || !q.get('key')) return toast('Lien non reconnu'); ls.set(LS.api, q.get('api')); ls.set(LS.key, q.get('key')); ls.del(LS.data); toast('Configuré'); await sync(true); location.hash = '#/'; return; }
     if (act === 'save') { ls.set(LS.api, $('#apiIn').value.trim()); ls.set(LS.key, $('#keyIn').value.trim()); toast('Enregistré'); sync(true); }
     else if (act === 'sync') sync(true);
     else if (act === 'dlall') { toast('Mise à jour des documents hors ligne…'); docsBusy = false; await refreshDocs(); toast('Documents à jour'); }

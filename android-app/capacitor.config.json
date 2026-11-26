@@ -1,0 +1,7 @@
+{
+  "appId": "ma.ofppt.hub",
+  "appName": "OFPPT Hub",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "plugins": { "LocalNotifications": { "smallIcon": "ic_stat_hub", "iconColor": "#16335D" } }
+}
