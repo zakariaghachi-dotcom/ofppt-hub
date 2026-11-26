@@ -354,6 +354,7 @@ async function flushInbox() {
   if (flushing || !api || !navigator.onLine) return;
   flushing = true;
   try {
+    if (!ls.get('hub.scriptV2')) { const pj = await (await fetch(`${api}?action=ping&key=${encodeURIComponent(key)}`)).json(); if (!(pj.version >= 2)) throw new Error('script v1: inbox not available yet'); ls.set('hub.scriptV2', true); }
     let q = ls.get(OUTQ, []);
     while (q.length) {
       const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key, action: 'inbox', item: q[0], device: DEVICE }) });
