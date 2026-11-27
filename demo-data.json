@@ -1,6 +1,6 @@
 {
  "schema": 2,
- "updated": "2026-11-26T19:45:17.641543+00:00",
+ "updated": "2026-11-26T19:54:49.533411+00:00",
  "year": "2026/2027",
  "trainer": {
   "nom": "GHACHI Zakaria",
@@ -275,10 +275,13 @@
      "plannedTime": "13:30",
      "room": "S2",
      "needsConfirm": true,
-     "doneDate": "",
-     "doneHours": null,
+     "doneDate": "2026-11-13",
+     "doneHours": 5,
      "contentDone": "",
-     "absents": [],
+     "absents": [
+      "z4019",
+      "z4018"
+     ],
      "notes": "",
      "prep": {
       "espace": "Salle de cours",
@@ -372,7 +375,10 @@
         ]
        }
       ]
-     }
+     },
+     "lates": [
+      "z4005"
+     ]
     },
     {
      "n": 2,
@@ -386,10 +392,14 @@
      "plannedTime": "13:30",
      "room": "S2",
      "needsConfirm": true,
-     "doneDate": "",
-     "doneHours": null,
+     "doneDate": "2026-11-20",
+     "doneHours": 5,
      "contentDone": "",
-     "absents": [],
+     "absents": [
+      "z4020",
+      "z4016",
+      "z4021"
+     ],
      "notes": "",
      "prep": {
       "espace": "Salle de cours",
@@ -483,7 +493,10 @@
         ]
        }
       ]
-     }
+     },
+     "lates": [
+      "z4019"
+     ]
     },
     {
      "n": 3,
@@ -1191,9 +1204,143 @@
      "files": []
     }
    ],
-   "marks": {},
+   "marks": {
+    "z4001": {
+     "diag": 16,
+     "level": "A1"
+    },
+    "z4002": {
+     "diag": 43,
+     "level": "B1"
+    },
+    "z4003": {
+     "diag": 22,
+     "level": "A2"
+    },
+    "z4004": {
+     "diag": 20,
+     "level": "B1"
+    },
+    "z4005": {
+     "diag": 31,
+     "level": "B1"
+    },
+    "z4006": {
+     "diag": 26,
+     "level": "A2"
+    },
+    "z4007": {
+     "diag": 21,
+     "level": "A2"
+    },
+    "z4008": {
+     "diag": 41,
+     "level": "B1"
+    },
+    "z4009": {
+     "diag": 37,
+     "level": "A1"
+    },
+    "z4010": {
+     "diag": 35,
+     "level": "A1"
+    },
+    "z4011": {
+     "diag": 19,
+     "level": "A1"
+    },
+    "z4012": {
+     "diag": 23,
+     "level": "A1"
+    },
+    "z4013": {
+     "diag": 40,
+     "level": "A2"
+    },
+    "z4014": {
+     "diag": 29,
+     "level": "B1"
+    },
+    "z4015": {
+     "diag": 36,
+     "level": "B1"
+    },
+    "z4016": {
+     "diag": 26,
+     "level": "B1"
+    },
+    "z4017": {
+     "diag": 44,
+     "level": "A2"
+    },
+    "z4018": {
+     "diag": 42,
+     "level": "A2"
+    },
+    "z4019": {
+     "diag": 17,
+     "level": "A1"
+    },
+    "z4020": {
+     "diag": 18,
+     "level": "B1"
+    },
+    "z4021": {
+     "diag": 20,
+     "level": "A2"
+    },
+    "z4022": {
+     "diag": 44,
+     "level": "B1"
+    },
+    "z4023": {
+     "diag": 38,
+     "level": "A2"
+    },
+    "z4024": {
+     "diag": 27,
+     "level": "B1"
+    }
+   },
    "participation": {},
-   "stage": null
+   "stage": null,
+   "profile": {
+    "jobs": [
+     "Administrative assistant",
+     "Receptionist",
+     "Office clerk",
+     "Executive secretary",
+     "Customer service agent"
+    ],
+    "situations": [
+     "Answering the phone and taking messages",
+     "Welcoming visitors",
+     "Writing emails and letters",
+     "Organising meetings and diaries",
+     "Filing and archiving",
+     "Handling complaints"
+    ],
+    "vocab": [
+     "appointment",
+     "invoice",
+     "agenda",
+     "memo",
+     "filing cabinet",
+     "reception desk",
+     "enquiry",
+     "deadline",
+     "minutes",
+     "letterhead"
+    ]
+   },
+   "badges": {
+    "z4003": [
+     {
+      "b": "speaker",
+      "d": "2026-11-20"
+     }
+    ]
+   }
   },
   {
    "id": "idosr201",
@@ -1429,10 +1576,14 @@
      "plannedTime": "13:30",
      "room": "S2",
      "needsConfirm": true,
-     "doneDate": "",
-     "doneHours": null,
+     "doneDate": "2026-11-21",
+     "doneHours": 5,
      "contentDone": "",
-     "absents": [],
+     "absents": [
+      "z3018",
+      "z3019",
+      "z3014"
+     ],
      "notes": "",
      "prep": {
       "espace": "Salle de cours",
@@ -1526,7 +1677,10 @@
         ]
        }
       ]
-     }
+     },
+     "lates": [
+      "z3019"
+     ]
     },
     {
      "n": 2,
@@ -2343,9 +2497,143 @@
      "files": []
     }
    ],
-   "marks": {},
+   "marks": {
+    "z3001": {
+     "diag": 21,
+     "level": "A2"
+    },
+    "z3002": {
+     "diag": 35,
+     "level": "A1"
+    },
+    "z3003": {
+     "diag": 41,
+     "level": "A2"
+    },
+    "z3004": {
+     "diag": 33,
+     "level": "A2"
+    },
+    "z3005": {
+     "diag": 36,
+     "level": "A2"
+    },
+    "z3006": {
+     "diag": 44,
+     "level": "A1"
+    },
+    "z3007": {
+     "diag": 36,
+     "level": "A2"
+    },
+    "z3008": {
+     "diag": 34,
+     "level": "A2"
+    },
+    "z3009": {
+     "diag": 23,
+     "level": "A1"
+    },
+    "z3010": {
+     "diag": 16,
+     "level": "B1"
+    },
+    "z3011": {
+     "diag": 41,
+     "level": "B1"
+    },
+    "z3012": {
+     "diag": 16,
+     "level": "A2"
+    },
+    "z3013": {
+     "diag": 39,
+     "level": "A1"
+    },
+    "z3014": {
+     "diag": 27,
+     "level": "A2"
+    },
+    "z3015": {
+     "diag": 14,
+     "level": "A2"
+    },
+    "z3016": {
+     "diag": 27,
+     "level": "B1"
+    },
+    "z3017": {
+     "diag": 41,
+     "level": "A1"
+    },
+    "z3018": {
+     "diag": 15,
+     "level": "A1"
+    },
+    "z3019": {
+     "diag": 26,
+     "level": "A2"
+    },
+    "z3020": {
+     "diag": 31,
+     "level": "A2"
+    },
+    "z3021": {
+     "diag": 30,
+     "level": "A2"
+    },
+    "z3022": {
+     "diag": 15,
+     "level": "A2"
+    },
+    "z3023": {
+     "diag": 14,
+     "level": "A1"
+    },
+    "z3024": {
+     "diag": 17,
+     "level": "A1"
+    }
+   },
    "participation": {},
-   "stage": null
+   "stage": null,
+   "profile": {
+    "jobs": [
+     "Network technician",
+     "System administrator",
+     "Help-desk technician",
+     "Cloud support technician",
+     "Network security assistant"
+    ],
+    "situations": [
+     "Help-desk calls",
+     "Server handover",
+     "Incident tickets",
+     "Network monitoring alerts",
+     "Security awareness",
+     "Project stand-up meetings"
+    ],
+    "vocab": [
+     "router",
+     "switch",
+     "server",
+     "firewall",
+     "backup",
+     "virtual machine",
+     "bandwidth",
+     "outage",
+     "patch",
+     "ticket"
+    ]
+   },
+   "badges": {
+    "z3003": [
+     {
+      "b": "speaker",
+      "d": "2026-11-20"
+     }
+    ]
+   }
   }
  ],
  "log": []
