@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.1 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.2.1';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -29,6 +29,7 @@ const rel = s => { const n = daysTo(s); if (n === null) return ''; if (n === 0) 
 /* ---------- domain ---------- */
 const groupById = id => DATA.groups.find(g => g.id === id);
 const student = (g, id) => (g.students || []).find(s => s.id === id);
+const roster = g => (g.students || []).slice().sort((a, b) => (a.nom || a.name || '').localeCompare(b.nom || b.name || '', 'fr') || (a.prenom || '').localeCompare(b.prenom || '', 'fr'));
 const doneHours = g => g.sessions.reduce((a, s) => a + (s.doneDate ? (s.doneHours ?? s.hours) : 0), 0);
 const pct = g => g.hours ? Math.min(100, Math.round(doneHours(g) / g.hours * 100)) : 0;
 const assessFor = (g, n) => g.assessments.filter(a => a.afterSession === n && a.type !== 'Diagnostic');
@@ -37,7 +38,7 @@ const ccAvg = (g, t) => { const v = Object.values(g.marks || {}).map(m => m[t]).
 const absCount = (g, id) => g.sessions.reduce((a, s) => a + (s.absents || []).filter(x => x === id).length, 0);
 const initials = s => esc(((s.nom || s.name || '?')[0] || '') + ((s.prenom || ' ')[0] || ''));
 function attendanceRate(g) {
-  const held = g.sessions.filter(s => s.doneDate), n = (g.students || []).length;
+  const held = g.sessions.filter(s => s.doneDate), n = roster(g).length;
   if (!held.length || !n) return null;
   const abs = held.reduce((a, s) => a + (s.absents || []).length, 0);
   return Math.round(100 - abs / (held.length * n) * 100);
@@ -68,7 +69,7 @@ function todos() {
     const d = daysTo(s.plannedDate);
     if (!s.doneDate && d !== null && d >= 0 && d <= 1) {
       out.push({ key: `lesson-${g.id}-${s.n}`, g, text: `S${s.n} lesson ready · ${s.title}`, due: s.plannedDate, link: `#/group/${g.id}/s/${s.n}` });
-      out.push({ key: `copies-${g.id}-${s.n}`, g, text: `Print ${(g.students || []).length || g.effectif} copies of the S${s.n} handout`, due: s.plannedDate });
+      out.push({ key: `copies-${g.id}-${s.n}`, g, text: `Print ${roster(g).length || g.effectif} copies of the S${s.n} handout`, due: s.plannedDate });
       out.push({ key: `att-${g.id}-${s.n}`, g, text: `Take attendance in S${s.n}`, due: s.plannedDate, link: `#/class/${g.id}/${s.n}` });
     }
   }

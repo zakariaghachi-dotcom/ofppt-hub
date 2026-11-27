@@ -58,7 +58,7 @@ function vClasseur() {
   <section class="page"><div class="part">Partie III</div><h2>Réalisation et suivi de la formation</h2>
     ${G.map((g, i) => { let cum = 0; return `
     <h3>Fiche Module N° ${i + 1} · ${cell(g.code)}</h3>
-    <div class="kv"><div><span>Filière</span>${cell(g.filiere)}</div><div><span>Module</span>${cell(g.module)}</div><div><span>Masse horaire</span>${g.hours} h · ${g.sessions.length} séances</div><div><span>Année / Effectif</span>${cell(g.annee)} · ${(g.students || []).length || g.effectif || '—'}</div></div>
+    <div class="kv"><div><span>Filière</span>${cell(g.filiere)}</div><div><span>Module</span>${cell(g.module)}</div><div><span>Masse horaire</span>${g.hours} h · ${g.sessions.length} séances</div><div><span>Année / Effectif</span>${cell(g.annee)} · ${roster(g).length || g.effectif || '—'}</div></div>
     <p class="small"><b>Objectif du module :</b> ${cell(g.objectif)}</p>
     <div class="tbl"><table><tr><th>N°</th><th>Date prévue</th><th>Objectif opérationnel de la séance</th><th>Durée</th><th>Date réalisée</th><th>Contenu réalisé</th><th>Réal.</th><th>Cumul</th><th>Absents</th></tr>
       ${g.sessions.map(s => { const h = s.doneDate ? (s.doneHours ?? s.hours) : 0; cum += h; return `<tr><td>${s.n}</td><td>${fmtFr(s.plannedDate)}</td><td>${obj(s)}${assessFor(g, s.n).length ? ' <b>[' + assessFor(g, s.n).map(a => a.type).join(' + ') + ']</b>' : ''}</td><td>${s.hours} h</td><td>${s.doneDate ? fmtFr(s.doneDate) : ''}</td><td>${s.doneDate ? cell(s.contentDone || 'Conforme au prévu') : ''}</td><td>${s.doneDate ? h + ' h' : ''}</td><td>${s.doneDate ? cum + ' h' : ''}</td><td>${s.doneDate ? (s.absents || []).length : ''}</td></tr>`; }).join('')}
@@ -73,7 +73,7 @@ function vClasseur() {
     <h3>2. Examens de fin de module</h3>
     <div class="tbl"><table><tr><th>Groupe</th><th>Remise proposition (J-20)</th><th>EFM prévu</th><th>EFM effectif</th><th>Restitution notes (J+10)</th><th>Émargement DP</th></tr>${G.map(g => { const e = g.assessments.find(x => x.type === 'EFM') || {}; return `<tr><td>${cell(g.code)}</td><td>${e.proposalSent ? fmtFr(e.proposalSent) : (e.plannedDate ? 'avant le ' + fmtFr(addDays(e.plannedDate, -20)) : '')}</td><td>${fmtFr(e.plannedDate)}</td><td>${fmtFr(e.doneDate)}</td><td>${e.gradesReturned ? fmtFr(e.gradesReturned) : (e.doneDate ? 'avant le ' + fmtFr(addDays(e.doneDate, 10)) : '')}</td><td></td></tr>`; }).join('')}</table></div>
     <h3>3. Relevés de notes</h3>
-    ${G.map(g => { const m = g.marks || {}, st = g.students || []; return `<p class="small"><b>${cell(g.code)}</b> · ${cell(g.module)} · ${g.hours} h</p>
+    ${G.map(g => { const m = g.marks || {}, st = roster(g); return `<p class="small"><b>${cell(g.code)}</b> · ${cell(g.module)} · ${g.hours} h</p>
       <div class="tbl"><table><tr><th>N°</th><th>CEF</th><th>Nom et prénom</th><th>CC1</th><th>CC2</th><th>Moy. CC</th><th>EFM /40</th></tr>
       ${st.length ? st.map((s, i) => { const k = m[s.id] || {}; const cc = [k.cc1, k.cc2].filter(v => v !== undefined && v !== null && v !== ''); return `<tr><td>${i + 1}</td><td>${cell(s.cef)}</td><td>${cell(s.name)}</td><td>${k.cc1 ?? ''}</td><td>${k.cc2 ?? ''}</td><td>${cc.length ? (cc.reduce((a, b) => a + +b, 0) / cc.length).toFixed(2) : ''}</td><td>${k.efm ?? ''}</td></tr>`; }).join('') : '<tr><td colspan="7">Liste des stagiaires à importer</td></tr>'}</table></div>`; }).join('')}
   </section>
