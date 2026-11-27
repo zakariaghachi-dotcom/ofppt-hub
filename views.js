@@ -352,7 +352,7 @@ function vClaude() {
     <label class="iconbtn" aria-label="Take a photo">${ic('camera')}<input type="file" name="photo" accept="image/*" capture="environment" hidden></label>
     <button class="primary" type="submit">${ic('send')} Send</button></div></form></div>
   ${q.length ? card(`Waiting to send (${q.length})`, q.map(x => `<div class="row2"><span>${esc(x.text || x.name || x.kind)}</span><span class="pill warn">Offline</span></div>`).join('')) : ''}
-  ${card('What Claude does automatically', `<div class="auto">${[['inbox', 'Reads your messages', 'Several times a day'], ['calendar-week', 'Prepares next week: lessons, fiches, briefs', 'Every Sunday'], ['bell', 'Checks deadlines and absences', 'Every morning'], ['book', 'Classeur PDF for the DP', 'End of each month'], ['archive', 'Archives a finished group + report', 'After each EFM']].map(([i, t, w]) => `<div class="au">${ic(i)}<span><b>${t}</b><span class="sub">${w}</span></span></div>`).join('')}</div>`)}`;
+  ${card('What Claude does automatically', `<div class="auto">${[['inbox', 'Reads your messages and updates the hub', 'Mon–Sat · 09:47, 12:47, 19:47'], ['bell', 'Checks sessions, exams, deadlines and absences', 'Every morning · push notification'], ['calendar-week', 'Prepares next week: fiches PDF, missing lessons and exams', 'Sunday 18:23'], ['book', 'Classeur PDF for the DP in Resources', 'Last Sunday of the month']].map(([i, t, w]) => `<div class="au">${ic(i)}<span><b>${t}</b><span class="sub">${w}</span></span></div>`).join('')}</div>`)}`;
 }
 function vMore() { return `${head('', 'Menu')}<div class="apps big">${APPS.map(a => `<a class="app" href="${a[1]}"><span class="ai">${ic(a[2])}</span>${a[3]}</a>`).join('')}</div>`; }
 function vSettings() {
