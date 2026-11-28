@@ -255,3 +255,6 @@ button.row{width:100%;text-align:left;font-weight:400;font-size:14px}button.row 
 .vzoom{display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.16);border-radius:12px;padding:0 2px}
 .viewer-bar .vzoom button{background:transparent;width:34px;font-size:20px;font-weight:600}.viewer-bar .vzoom #vzPct{width:auto;min-width:54px;font-size:13px;padding:0 4px}
 @media (max-width:640px){.vzoom #vzPct{display:none}}
+.present{margin:0 0 14px;font-size:16px;padding:15px}
+.viewer.full{padding:0!important}.viewer.full .vbox{max-width:none!important;border-radius:0!important;box-shadow:none}
+.viewer.full .viewer-bar{padding-top:4px;padding-bottom:4px;min-height:0}.viewer.full .viewer-bar button{height:32px}

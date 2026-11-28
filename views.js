@@ -208,7 +208,8 @@ function vClass(g, s) {
   const st = steps(s), cur = st[L.i] || { label: 'Session', minutes: 0 }, studs = roster(g), picked = L.picked && student(g, L.picked);
   const pres = studs.length - L.absents.length;
   return `${back('#/group/' + g.id + '/s/' + s.n, 'S' + s.n)}
-  ${head(`${tag(g)}S${s.n} · ${esc(s.title)}`, 'Live class', `<div class="stools">${lessonBtn(g, s, 'btn primary', 'Lesson')}<span class="pill">${L.i + 1}/${st.length}</span></div>`)}
+  ${head(`${tag(g)}S${s.n} · ${esc(s.title)}`, 'Live class', `<span class="pill">${L.i + 1}/${st.length}</span>`)}
+  ${lessonBtn(g, s, 'btn primary wide present', 'Present the lesson')}
   <div class="live">
     <div class="card center timercard"><div class="sub">${esc(cur.label)}</div><div class="num xl" id="timer">--:--</div>${progBar(0, 'orange" id="tbarw')}<div class="sub">${st[L.i + 1] ? 'Next: ' + esc(st[L.i + 1].label) + ' · ' + st[L.i + 1].minutes + ' min' : 'Last step'}</div>
       <div class="actions center"><button class="round" data-act="lprev" aria-label="Previous step">${ic('player-skip-back')}</button><button class="go" data-act="lgo">${L.start ? 'Pause' : 'Start'}</button><button class="round" data-act="lnext" aria-label="Next step">${ic('player-skip-forward')}</button></div></div>
