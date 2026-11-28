@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.3.1';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -164,7 +164,29 @@ async function shareDoc(id) {
   if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: f.name });
   toast('Sharing is not available here: open the file and send it from there');
 }
-function showViewer(title, src) { $('#viewerTitle').textContent = title; $('#viewerFrame').src = src; $('#viewer').hidden = false; document.body.style.overflow = 'hidden'; }
+/* lesson zoom: touchpad pinch (= ctrl + wheel), Ctrl +/−/0, or the − 100% + buttons */
+let vZoom = ls.get('hub.lzoom', 1);
+function setZoom(z) {
+  vZoom = Math.min(3, Math.max(0.5, Math.round(z * 100) / 100)); ls.set('hub.lzoom', vZoom);
+  $('#vzPct').textContent = Math.round(vZoom * 100) + '%';
+  try { const d = $('#viewerFrame').contentDocument; if (d && d.documentElement) d.documentElement.style.zoom = vZoom; } catch { }
+}
+function zoomWheel(e) { if (!e.ctrlKey) return; e.preventDefault(); setZoom(vZoom * Math.exp(-e.deltaY * 0.01)); }
+function zoomKeys(e) {
+  if (e.key === 'Escape') { closeViewer(); return; }
+  if (!(e.ctrlKey || e.metaKey)) return;
+  if (e.key === '+' || e.key === '=') { e.preventDefault(); setZoom(vZoom + 0.1); }
+  else if (e.key === '-') { e.preventDefault(); setZoom(vZoom - 0.1); }
+  else if (e.key === '0') { e.preventDefault(); setZoom(1); }
+}
+$('#viewerFrame').addEventListener('load', () => {
+  try { const w = $('#viewerFrame').contentWindow; if (!w || w.location.href === 'about:blank') return;
+    w.addEventListener('wheel', zoomWheel, { passive: false }); w.addEventListener('keydown', zoomKeys); setZoom(vZoom); } catch { }
+});
+$('#viewer').addEventListener('wheel', zoomWheel, { passive: false });
+document.addEventListener('keydown', e => { if (!$('#viewer').hidden && (e.ctrlKey || e.metaKey)) zoomKeys(e); });
+$('#vzIn').onclick = () => setZoom(vZoom + 0.1); $('#vzOut').onclick = () => setZoom(vZoom - 0.1); $('#vzPct').onclick = () => setZoom(1);
+function showViewer(title, src) { $('#viewerTitle').textContent = title; $('#vzPct').textContent = Math.round(vZoom * 100) + '%'; $('#viewerFrame').src = src; $('#viewer').hidden = false; document.body.style.overflow = 'hidden'; }
 function closeViewer() { if ($('#viewer').hidden) return false; const fr = $('#viewerFrame'); if (fr.src.startsWith('blob:')) URL.revokeObjectURL(fr.src); fr.src = 'about:blank'; $('#viewer').hidden = true; $('#viewer').classList.remove('full'); document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); return true; }
 $('#viewerClose').onclick = closeViewer;
 $('#viewerFull').onclick = () => { const v = $('#viewer'); v.classList.toggle('full'); if (!NATIVE && v.requestFullscreen) { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); else v.requestFullscreen().catch(() => { }); } };
