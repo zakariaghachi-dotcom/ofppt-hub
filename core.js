@@ -1,7 +1,7 @@
-/* OFPPT Hub v2.1 — offline-first teaching hub. App UI in English; documents for the DP in French.
+/* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '2.2.1';
+const APP_VERSION = '2.3.0';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -88,11 +88,11 @@ function queue(op) {
 }
 
 /* ---------- sync with Drive (owner's Apps Script) ---------- */
-let syncing = false;
+let syncing = false, syncErr = '';
 function setSync(state, text) { const d = $('#syncDot'); if (d) d.className = 'dot ' + state; const t = $('#syncText'); if (t) t.textContent = text; }
 function syncLabel() {
   const api = ls.get(LS.api), p = ls.get(LS.pending, []).length, last = ls.get(LS.lastSync);
-  if (!api) return setSync('off', 'Demo');
+  if (!api) return setSync('off', 'Not connected');
   if (!navigator.onLine) return setSync('off', p ? `Offline · ${p} waiting` : 'Offline');
   setSync('ok', last ? 'Synced ' + new Date(last).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : 'Online');
 }
@@ -111,8 +111,8 @@ async function sync(manual = false) {
     if (pending.length) ls.set(LS.pending, ls.get(LS.pending, []).slice(pending.length));
     DATA = data; ls.get(LS.pending, []).forEach(op => HubOps.apply(DATA, op));
     ls.set(LS.data, DATA); ls.set(LS.lastSync, Date.now());
-    syncing = false; render(); scheduleNotifications(); flushInbox(); refreshDocs(); if (manual) toast('Synced with Drive');
-  } catch (e) { console.warn(e); syncing = false; setSync('off', 'Sync error'); if (manual) toast('Could not sync: ' + e.message); return; }
+    syncErr = ''; syncing = false; render(); scheduleNotifications(); flushInbox(); refreshDocs(); if (manual) toast('Synced with Drive');
+  } catch (e) { console.warn(e); syncing = false; syncErr = e.message || 'network'; setSync('off', 'Sync error'); if (!ls.get(LS.data)) render(); if (manual) toast('Could not sync: ' + e.message); return; }
   syncLabel();
 }
 
@@ -152,7 +152,7 @@ const toB64 = f => f.base64 || btoa(unescape(encodeURIComponent(f.html || '')));
 async function openDoc(id) {
   let f = await idb.get(id);
   if (!f) { if (!navigator.onLine) return toast('Not available offline yet'); toast('Downloading…'); await fetchFile(id); f = await idb.get(id); }
-  if (/html/.test(f.mime || 'text/html') && !f.base64) { $('#viewerTitle').textContent = f.name; $('#viewerFrame').src = URL.createObjectURL(fileBlob(f)); $('#viewer').hidden = false; return; }
+  if (/html/.test(f.mime || 'text/html') && !f.base64) return showViewer(f.name.replace(/\.html?$/i, ''), URL.createObjectURL(fileBlob(f)));
   if (NATIVE && window.HubNative) return window.HubNative.openFile(f.name, f.mime, toB64(f));
   const a = document.createElement('a'); a.href = URL.createObjectURL(fileBlob(f)); a.target = '_blank'; a.rel = 'noopener';
   if (!/pdf|image/.test(f.mime)) a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
@@ -164,7 +164,33 @@ async function shareDoc(id) {
   if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file], title: f.name });
   toast('Sharing is not available here: open the file and send it from there');
 }
-$('#viewerClose').onclick = () => { $('#viewer').hidden = true; $('#viewerFrame').src = 'about:blank'; };
+function showViewer(title, src) { $('#viewerTitle').textContent = title; $('#viewerFrame').src = src; $('#viewer').hidden = false; document.body.style.overflow = 'hidden'; }
+function closeViewer() { if ($('#viewer').hidden) return false; const fr = $('#viewerFrame'); if (fr.src.startsWith('blob:')) URL.revokeObjectURL(fr.src); fr.src = 'about:blank'; $('#viewer').hidden = true; $('#viewer').classList.remove('full'); document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); return true; }
+$('#viewerClose').onclick = closeViewer;
+$('#viewerFull').onclick = () => { const v = $('#viewer'); v.classList.toggle('full'); if (!NATIVE && v.requestFullscreen) { if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); else v.requestFullscreen().catch(() => { }); } };
+$('#viewer').addEventListener('click', e => { if (e.target.id === 'viewer') closeViewer(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(); });
+window.hubBack = closeViewer;
+/* lessons open inside the app (offline copy from Drive › lessons) */
+async function openLesson(g, s) {
+  if (s.lessonFileId) return openDoc(s.lessonFileId);
+  if (s.lessonUrl) { window.open(s.lessonUrl, '_blank', 'noopener'); return toast('This lesson is only online for now: Claude will add it to the app'); }
+  toast('No lesson yet');
+}
+
+/* ---------- day / night ---------- */
+const THEMES = [['auto', 'Auto', 'settings'], ['light', 'Day', 'sun'], ['dark', 'Night', 'moon']];
+function themeNow() { return ls.get('hub.theme', 'auto'); }
+function isDark() { const t = themeNow(); return t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); }
+function applyTheme(t) {
+  ls.set('hub.theme', t); if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = isDark() ? '#0C1522' : '#EEF4F7';
+  const b = $('#themeBtn'); if (b) b.innerHTML = `${ic(isDark() ? 'sun' : 'moon')}<span>${isDark() ? 'Day mode' : 'Night mode'}</span>`;
+  if (window.HubNative && window.HubNative.statusBar) window.HubNative.statusBar(isDark());
+}
+function toggleTheme() { applyTheme(isDark() ? 'light' : 'dark'); }
+$('#themeBtn').onclick = toggleTheme;
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(themeNow()));
 
 /* ---------- inbox (app → Claude), queued offline ---------- */
 function b64(file) { return new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(file); }); }

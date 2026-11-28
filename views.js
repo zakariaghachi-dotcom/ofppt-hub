@@ -1,4 +1,4 @@
-/* OFPPT Hub v2.2 — screens. App in English; anything for the DP in French (classeur.js + French templates here). */
+/* OFPPT Hub v2.3 — screens. App in English; anything for the DP in French (classeur.js + French templates here). */
 'use strict';
 /* ---------- helpers ---------- */
 const tag = g => g ? `<span class="tag" style="--c:${esc(g.color || '#1F7A80')}">${esc(g.code)}</span>` : '';
@@ -11,6 +11,8 @@ const pctOf = (a, b) => b ? Math.round(a / b * 100) : 0;
 const empty = t => `<p class="empty">${t}</p>`;
 const BADGES = { speaker: ['microphone', 'Active speaker'], team: ['heart-handshake', 'Team player'], idea: ['bulb', 'Great idea'], helper: ['star', 'Helped a peer'], effort: ['trophy', 'Great effort'] };
 const latesOf = s => s.lates || [];
+const lessonBtn = (g, s, cls = 'btn', label = 'Open lesson') => (s.lessonFileId || s.lessonUrl) ? `<button class="${cls}" data-act="lesson" data-g="${esc(g.id)}" data-n="${s.n}">${ic('presentation')} ${label}</button>` : '';
+const themeBtn = () => `<button class="headbtn" data-act="theme" aria-label="Day or night mode">${ic(isDark() ? 'sun' : 'moon')}</button>`;
 const allStudents = () => DATA.groups.flatMap(g => roster(g).map(s => ({ g, s })));
 function gauge(p, label, sub) {
   const r = 52, c = Math.PI * r, off = c * (1 - Math.max(0, Math.min(100, p)) / 100);
@@ -71,8 +73,8 @@ function vHome() {
   for (const x of deadlines()) { const d = daysTo(x.due); if (d !== null && d <= 14) alerts.push({ cls: d < 0 ? 'urgent' : d <= 3 ? 'soon' : '', label: d < 0 ? 'Overdue' : d === 0 ? 'Today' : `In ${d} d`, g: x.g, text: x.text, href: x.kind === 'exam' ? '#/grading' : '#/admin' }); }
   for (const g of DATA.groups) for (const s of g.sessions) if (!s.doneDate && s.plannedDate && s.plannedDate < t) alerts.push({ cls: 'urgent', label: 'Confirm', g, text: `S${s.n} of ${fmt(s.plannedDate)}: taught? who was absent?`, href: `#/group/${g.id}/s/${s.n}` });
   for (const g of DATA.groups) for (const r of atRisk(g)) alerts.push({ cls: 'soon', label: 'Trainee', g, text: `${r.s.name}: ${r.a >= 3 ? r.a + ' absences' : 'CC average ' + r.avg.toFixed(1)}`, href: `#/group/${g.id}/t/${encodeURIComponent(r.s.id)}` });
-  return `${ls.get(LS.seenVersion) !== APP_VERSION ? `<div class="card new"><b>New in ${APP_VERSION}</b> · new design, weekly planner, calendar, live class tracker (late + badges), grading with rubrics, insights, resources, admin letters, messages, development, Claude assistant. <button data-act="seen">Got it</button></div>` : ''}
-  <div class="phead"><div><h1 class="hello">Welcome back, ${esc(name)}</h1><div class="sub">${esc(fmtLong(new Date()))}</div></div><a class="avatar" href="#/settings" aria-label="Settings">${esc((DATA.trainer.nom || 'Z G').split(' ').map(w => w[0]).slice(0, 2).join(''))}</a></div>
+  return `${ls.get(LS.seenVersion) !== APP_VERSION ? `<div class="card new"><b>New in ${APP_VERSION}</b> · day and night mode (moon button), lessons open inside the app (also offline), trainee list editor in Groups › Trainees, and a “My uploads” folder in Drive for anything you share. <button data-act="seen">Got it</button></div>` : ''}
+  <div class="phead"><div><h1 class="hello">Welcome back, ${esc(name)}</h1><div class="sub">${esc(fmtLong(new Date()))}</div></div><div class="stools">${themeBtn()}<a class="avatar" href="#/settings" aria-label="Settings">${esc((DATA.trainer.nom || 'Z G').split(' ').map(w => w[0]).slice(0, 2).join(''))}</a></div></div>
   <div class="dash">
     ${card(todayS.length ? "Today's class schedule" : 'Next class', focus.length ? `<div class="timeline">${focus.map(({ g, s }) => `<a class="tl" href="#/group/${g.id}/s/${s.n}"><span class="tt">${esc(s.plannedTime || '')}</span><span class="tdot" style="--c:${esc(g.color)}"></span><span class="tc" style="--c:${esc(g.color)}"><b>${esc(g.code)} · S${s.n} · ${esc(s.title)}</b><span>Room ${esc(s.room || g.room || '—')} · ${esc(fmt(s.plannedDate))}${assessFor(g, s.n).length ? ' · ' + assessFor(g, s.n).map(a => a.type).join(' + ') : ''}</span></span><span class="pill ${s.plannedDate === t ? 'warn' : ''}">${s.plannedDate === t ? 'Today' : esc(rel(s.plannedDate))}</span></a>`).join('')}</div>` : empty('No session planned. Send me your timetable.'), `<a class="link" href="#/planner">Week ${ic('chevron-right')}</a>`, 'span2')}
     ${card('Attendance', att !== null ? `${gauge(att, att + '%', 'last session')}<div class="gstats"><span>Present <b>${(lh.g.students || []).length - (lh.s.absents || []).length - latesOf(lh.s).length}</b></span><span>Absent <b>${(lh.s.absents || []).length}</b></span><span>Late <b>${latesOf(lh.s).length}</b></span></div>` : `${gauge(0, '—', 'no session yet')}`, '', 'center')}
@@ -125,20 +127,21 @@ function vTodo() {
 /* ---------- 3 · Groups, trainees, sessions ---------- */
 function vGroups() {
   return `${head('2026/2027', 'Groups and trainees')}
-  <div class="cards2">${DATA.groups.map(g => { const ar = attendanceRate(g), risk = atRisk(g).length; return `<a class="card gcard" href="#/group/${g.id}" style="--c:${esc(g.color)}">
+  <div class="cards2">${DATA.groups.map(g => { const ar = attendanceRate(g), risk = atRisk(g).length; return `<section class="card gcard" style="--c:${esc(g.color)}"><a href="#/group/${g.id}" style="display:block">
     <div class="ctitle"><h3>${esc(g.code)}</h3><span class="tag" style="--c:${esc(g.color)}">${esc(g.niveau)} · ${esc(g.annee)}</span></div>
     <div class="sub">${esc(g.filiere)}</div><div class="sub">${esc(g.timetable || '')}</div>
     ${progBar(pct(g))}<div class="stats3"><div><span>Hours</span><b>${doneHours(g)}/${g.hours}</b></div><div><span>Trainees</span><b>${roster(g).length || g.effectif || '—'}</b></div><div><span>Attendance</span><b>${ar !== null ? ar + '%' : '—'}</b></div></div>
-    ${risk ? `<div class="pill warn">${risk} trainee${risk > 1 ? 's' : ''} to watch</div>` : ''}</a>`; }).join('')}</div>`;
+    ${risk ? `<div class="pill warn">${risk} trainee${risk > 1 ? 's' : ''} to watch</div>` : ''}</a>
+    <div class="gtools"><a class="btn" href="#/group/${g.id}/students">${ic('users')} Trainees</a><a class="btn" href="#/group/${g.id}/students/new">${ic('user-plus')} Add</a></div></section>`; }).join('')}</div>`;
 }
 function vGroup(g) {
   const studs = roster(g), m = g.marks || {}, ar = attendanceRate(g), cc1 = ccAvg(g, 'cc1'), cc2 = ccAvg(g, 'cc2'), pr = g.profile || {};
   return `${back('#/groups', 'Groups')}
   ${head(esc(g.filiere) + ' · ' + esc(g.niveau) + ' ' + esc(g.annee), esc(g.code), `<span class="tag" style="--c:${esc(g.color)}">${esc(g.moduleCode || g.module)}</span>`)}
   <div class="kpis"><div class="kpi"><span>Hours</span><b>${doneHours(g)}<small>/${g.hours}</small></b>${progBar(pct(g))}</div><div class="kpi"><span>Attendance</span><b>${ar !== null ? ar + '%' : '—'}</b></div><div class="kpi"><span>CC1 avg</span><b>${cc1 !== null ? cc1.toFixed(1) : '—'}</b></div><div class="kpi"><span>CC2 avg</span><b>${cc2 !== null ? cc2.toFixed(1) : '—'}</b></div></div>
-  <div class="actions"><a class="btn" href="#/insights/${g.id}">${ic('chart-line')} Insights</a><a class="btn" href="#/grading/${g.id}">${ic('clipboard-check')} Grading</a><a class="btn" href="#/messages/${g.id}">${ic('message')} Messages</a></div>
+  <div class="actions"><a class="btn primary" href="#/group/${g.id}/students">${ic('users')} Edit trainees</a><a class="btn" href="#/insights/${g.id}">${ic('chart-line')} Insights</a><a class="btn" href="#/grading/${g.id}">${ic('clipboard-check')} Grading</a><a class="btn" href="#/messages/${g.id}">${ic('message')} Messages</a></div>
   ${card('Sessions', `<div class="list">${g.sessions.map(s => { const [c, l] = sessStatus(s); return `<a class="row" href="#/group/${g.id}/s/${s.n}"><span class="n">S${s.n}</span><span class="t"><b>${esc(s.title)}</b><span class="muted">${s.doneDate ? 'Done ' + fmt(s.doneDate) : fmt(s.plannedDate)}${assessFor(g, s.n).length ? ' · ' + assessFor(g, s.n).map(a => a.type).join(' + ') : ''}${s.reflection ? ' · reflection ✓' : ''}</span></span><span class="pill ${c}">${l}</span></a>`; }).join('')}</div>`)}
-  ${card(`Trainees <span class="muted">(${studs.length})</span>`, studs.length ? studs.map((s, i) => { const k = m[s.id] || {}, a = absCount(g, s.id), b = ((g.badges || {})[s.id] || []).length; return `<a class="st" href="#/group/${g.id}/t/${encodeURIComponent(s.id)}"><span class="no">${i + 1}</span>${avatar(s)}<span class="t">${esc(s.name)}${k.level ? `<span class="muted"> · ${esc(k.level)}</span>` : ''}</span>${b ? `<span class="pill">${ic('trophy')} ${b}</span>` : ''}${a ? `<span class="pill ${a >= 3 ? 'late' : ''}">${a} abs</span>` : ''}${k.cc1 !== undefined ? `<span class="pill">${esc(k.cc1)}</span>` : ''}${ic('chevron-right')}</a>`; }).join('') : empty("Send me the list and I'll add the trainees."), `<a class="link" href="#/group/${g.id}/students">${ic('pencil')} Edit list</a>`, 'tight')}
+  ${card(`Trainees <span class="muted">(${studs.length})</span>`, studs.length ? studs.map((s, i) => { const k = m[s.id] || {}, a = absCount(g, s.id), b = ((g.badges || {})[s.id] || []).length; return `<a class="st" href="#/group/${g.id}/t/${encodeURIComponent(s.id)}"><span class="no">${i + 1}</span>${avatar(s)}<span class="t">${esc(s.name)}${k.level ? `<span class="muted"> · ${esc(k.level)}</span>` : ''}</span>${b ? `<span class="pill">${ic('trophy')} ${b}</span>` : ''}${a ? `<span class="pill ${a >= 3 ? 'late' : ''}">${a} abs</span>` : ''}${k.cc1 !== undefined ? `<span class="pill">${esc(k.cc1)}</span>` : ''}${ic('chevron-right')}</a>`; }).join('') : empty("Send me the list and I'll add the trainees."), `<span class="stools"><a class="btn" href="#/group/${g.id}/students/new" aria-label="Add a trainee">${ic('user-plus')}</a><a class="btn" href="#/group/${g.id}/students" aria-label="Edit the list">${ic('pencil')}</a></span>`, 'tight')}
   ${card('Filière profile', (pr.jobs || pr.vocab || pr.situations) ? `${pr.jobs ? `<p><b>Jobs</b><br>${pr.jobs.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</p>` : ''}${pr.situations ? `<p><b>Workplace situations</b><br>${pr.situations.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</p>` : ''}${pr.vocab ? `<p><b>Key vocabulary</b><br>${pr.vocab.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</p>` : ''}` : empty('Claude will add the jobs, situations and vocabulary of this filière.'))}
   ${card('Assessments', `<div class="list">${g.assessments.map(a => `<a class="row" href="#/grading/${g.id}/${a.type}"><span class="n">${ic(a.type === 'EFM' ? 'certificate' : a.type === 'Diagnostic' ? 'zoom-check' : 'clipboard-check')}</span><span class="t"><b>${esc(a.type)}${a.format ? ' · ' + esc(a.format) : ''}</b><span class="muted">${esc(a.covers || '')} · ${a.doneDate ? 'done ' + fmt(a.doneDate) : fmt(a.plannedDate)}${a.type === 'EFM' && a.plannedDate ? ' · proposal due ' + fmt(addDays(a.plannedDate, -20)) : ''}</span></span><span class="pill ${a.doneDate ? 'done' : ''}">${a.doneDate ? 'Done' : 'Coming'}</span></a>`).join('')}</div>`)}`;
 }
@@ -147,7 +150,7 @@ function vTrainee(g, s) {
   const held = g.sessions.filter(x => x.doneDate), badges = (g.badges || {})[s.id] || [];
   const prog = [['Diag', k.diag != null && k.diag !== '' ? k.diag / 50 * 100 : null], ['CC1', k.cc1 != null && k.cc1 !== '' ? k.cc1 * 5 : null], ['CC2', k.cc2 != null && k.cc2 !== '' ? k.cc2 * 5 : null], ['EFM', k.efm != null && k.efm !== '' ? k.efm * 2.5 : null]];
   return `${back('#/group/' + g.id, g.code)}
-  <div class="profile">${avatar(s, 'xl')}<div><h1>${esc(s.name)}</h1><div class="sub">${esc(g.code)} · CEF ${esc(s.cef || 'to add')} · ZipGrade ${esc(s.zipgradeId || '—')}</div></div></div>
+  <div class="profile">${avatar(s, 'xl')}<div><h1>${esc(s.name)}</h1><div class="sub">${esc(g.code)} · CEF ${esc(s.cef || 'to add')} · ZipGrade ${esc(s.zipgradeId || '—')}</div><div class="actions"><a class="btn" href="#/group/${g.id}/students/${encodeURIComponent(s.id)}">${ic('pencil')} Edit</a><button class="danger" data-act="sdel" data-g="${esc(g.id)}" data-id="${esc(s.id)}">${ic('trash')} Remove</button></div></div></div>
   <div class="kpis"><div class="kpi"><span>Level</span><b>${esc(k.level || '—')}</b></div><div class="kpi"><span>Absences</span><b>${a}</b></div><div class="kpi"><span>Late</span><b>${late}</b></div><div class="kpi"><span>Participation</span><b>${p > 0 ? '+' : ''}${p}</b></div></div>
   ${a >= 3 ? `<div class="card warnbox">${ic('alert-triangle')} ${a} absences. <a href="#/messages/${g.id}/absence/${encodeURIComponent(s.id)}">Draft a note for the surveillant général</a></div>` : ''}
   ${card('Progress', lineChart(prog.map(x => x[1]), prog.map(x => x[0])) + '<p class="sub">Diagnostic /50, CC /20, EFM /40, shown as %.</p>')}
@@ -164,8 +167,7 @@ function vSession(g, s) {
   ${card('Objective', esc(s.objective))}
   <div class="actions">
     ${!s.doneDate ? `<a class="btn primary" href="#/class/${g.id}/${s.n}">${ic('player-play')} Start class</a>` : ''}
-    ${s.lessonFileId ? `<button class="btn" data-act="opendoc" data-id="${esc(s.lessonFileId)}">${ic('presentation')} Open lesson${offlineKeys.has(s.lessonFileId) ? ' (offline)' : ''}</button>` : ''}
-    ${s.lessonUrl ? `<a class="btn" href="${esc(s.lessonUrl)}" target="_blank" rel="noopener">${ic('world')} Lesson online</a>` : `<button class="btn" data-act="ask" data-t="${esc(`Build ${g.code} session ${s.n}: ${s.title}`)}" data-g="${esc(g.id)}">${ic('sparkles')} Ask Claude to build it</button>`}
+    ${s.lessonFileId || s.lessonUrl ? lessonBtn(g, s, 'btn', 'Open lesson' + (s.lessonFileId && offlineKeys.has(s.lessonFileId) ? ' · offline' : '')) : `<button class="btn" data-act="ask" data-t="${esc(`Build ${g.code} session ${s.n}: ${s.title}`)}" data-g="${esc(g.id)}">${ic('sparkles')} Ask Claude to build it</button>`}
     <a class="btn" href="#/fiche/${g.id}/${s.n}">${ic('printer')} Printable fiche</a>
   </div>
   ${card('Materials', `<div class="brief">${materials(g, s).map(m => { const k = `${g.id}-${s.n}-${m.k}`; return `<button class="chk ${briefDone()[k] ? 'on' : ''}" data-act="brief" data-k="${esc(k)}"><span class="box">${ic('check')}</span>${esc(m.t)}</button>`; }).join('')}</div>`)}
@@ -206,7 +208,7 @@ function vClass(g, s) {
   const st = steps(s), cur = st[L.i] || { label: 'Session', minutes: 0 }, studs = roster(g), picked = L.picked && student(g, L.picked);
   const pres = studs.length - L.absents.length;
   return `${back('#/group/' + g.id + '/s/' + s.n, 'S' + s.n)}
-  ${head(`${tag(g)}S${s.n} · ${esc(s.title)}`, 'Live class', `<span class="pill">${L.i + 1}/${st.length}</span>`)}
+  ${head(`${tag(g)}S${s.n} · ${esc(s.title)}`, 'Live class', `<div class="stools">${lessonBtn(g, s, 'btn primary', 'Lesson')}<span class="pill">${L.i + 1}/${st.length}</span></div>`)}
   <div class="live">
     <div class="card center timercard"><div class="sub">${esc(cur.label)}</div><div class="num xl" id="timer">--:--</div>${progBar(0, 'orange" id="tbarw')}<div class="sub">${st[L.i + 1] ? 'Next: ' + esc(st[L.i + 1].label) + ' · ' + st[L.i + 1].minutes + ' min' : 'Last step'}</div>
       <div class="actions center"><button class="round" data-act="lprev" aria-label="Previous step">${ic('player-skip-back')}</button><button class="go" data-act="lgo">${L.start ? 'Pause' : 'Start'}</button><button class="round" data-act="lnext" aria-label="Next step">${ic('player-skip-forward')}</button></div></div>
@@ -239,16 +241,17 @@ function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { co
 /* ---------- trainee list editor ---------- */
 function vStudents(g, editId) {
   const list = roster(g);
-  const form = (s, i) => `<form class="sform" data-g="${esc(g.id)}" data-id="${esc(s ? s.id : '')}">
-    <div class="sgrid"><div><label>CEF</label><input name="cef" value="${esc(s ? s.cef || '' : '')}" inputmode="numeric" placeholder="13-digit CEF number"></div>
-    <div><label>Nom</label><input name="nom" required value="${esc(s ? s.nom || '' : '')}" placeholder="Family name"></div>
-    <div><label>Prénom</label><input name="prenom" required value="${esc(s ? s.prenom || '' : '')}" placeholder="First name"></div></div>
-    <div class="actions"><button class="primary" type="submit">${ic('check')} ${s ? 'Save' : 'Add trainee'}</button>${s ? `<a class="btn" href="#/group/${g.id}/students">Cancel</a><button type="button" class="danger" data-act="sdel" data-g="${esc(g.id)}" data-id="${esc(s.id)}">${ic('trash')} Remove</button>` : ''}</div></form>`;
-  return `${back('#/group/' + g.id, g.code)}${head(`${esc(g.code)} · ${list.length} trainees · sorted A–Z`, 'Edit trainee list')}
-  ${card('Add a trainee', form(null))}
-  ${card('Trainees', list.map((s, i) => editId === s.id ? `<div class="sedit"><span class="no">${i + 1}</span>${form(s, i)}</div>`
-    : `<div class="st"><span class="no">${i + 1}</span>${avatar(s)}<span class="t">${esc(s.name)}<span class="sub"> · CEF ${esc(s.cef || '—')}</span></span><a class="round btn" href="#/group/${g.id}/students/${encodeURIComponent(s.id)}" aria-label="Edit ${esc(s.name)}">${ic('pencil')}</a></div>`).join('') || empty('No trainee yet.'), '', 'tight')}
-  ${card('Import a whole list', `<p class="sub">Send the official class list (Excel, CSV or a photo) and Claude replaces the list, keeping attendance and marks.</p><button class="btn" data-act="ask" data-t="${esc(`Class list for ${g.code}`)}" data-g="${esc(g.id)}">${ic('upload')} Send a class list</button>`)}`;
+  const form = (st) => `<form class="sform" data-g="${esc(g.id)}" data-id="${esc(st ? st.id : '')}">
+    <div class="sgrid"><div><label>Nom (family name)</label><input name="nom" required value="${esc(st ? st.nom || '' : '')}" placeholder="ABDI" autocapitalize="characters"></div>
+    <div><label>Prénom (first name)</label><input name="prenom" required value="${esc(st ? st.prenom || '' : '')}" placeholder="Imane"></div>
+    <div><label>CEF (optional)</label><input name="cef" value="${esc(st ? st.cef || '' : '')}" inputmode="numeric" placeholder="13 digits"></div></div>
+    <div class="actions"><button class="primary" type="submit">${ic('check')} ${st ? 'Save changes' : 'Add trainee'}</button>${st ? `<a class="btn" href="#/group/${g.id}/students">Cancel</a><button type="button" class="danger" data-act="sdel" data-g="${esc(g.id)}" data-id="${esc(st.id)}">${ic('trash')} Remove</button>` : ''}</div></form>`;
+  return `${back('#/group/' + g.id, g.code)}${head(`${list.length} trainees · sorted A–Z`, 'Trainees')}
+  <div class="seg chipsbar">${DATA.groups.map(x => `<a class="${x.id === g.id ? 'on' : ''}" href="#/group/${x.id}/students">${esc(x.code)}</a>`).join('')}</div>
+  ${card(`${ic('user-plus')} Add a trainee`, form(null), '', 'addcard')}
+  ${card(`List <span class="muted">(${list.length})</span>`, list.map((st, i) => editId === st.id ? `<div class="sedit"><span class="no">${i + 1}</span>${form(st)}</div>`
+    : `<div class="st"><span class="no">${i + 1}</span>${avatar(st)}<span class="t">${esc(st.name)}<span class="sub"> · CEF ${esc(st.cef || '—')}</span></span><span class="stools"><a class="btn" href="#/group/${g.id}/students/${encodeURIComponent(st.id)}" aria-label="Edit ${esc(st.name)}">${ic('pencil')}</a><button class="danger" data-act="sdel" data-g="${esc(g.id)}" data-id="${esc(st.id)}" aria-label="Remove ${esc(st.name)}">${ic('trash')}</button></span></div>`).join('') || empty('No trainee yet. Add them above, or put the class list in Drive › OFPPT Hub › My uploads.'), '', 'tight')}
+  ${card('Replace the whole list', `<p class="sub">Put the official class list (Excel, CSV or a photo) in <b>Drive › OFPPT Hub › My uploads</b>, or send it here. Claude replaces the list and keeps attendance and marks.</p><button class="btn" data-act="ask" data-t="${esc(`Class list for ${g.code}`)}" data-g="${esc(g.id)}">${ic('upload')} Send a class list</button>`)}`;
 }
 
 /* ---------- 5 · Grading ---------- */
@@ -302,11 +305,12 @@ function vResources() {
   const isExam = n => /(^|[^a-z])(cc\d|efm|diag|zipgrade|key)/i.test(n);
   let files = [...(j.documents || []).map(f => ({ ...f, dp: true })), ...(j.lessons || []).map(f => ({ ...f, lesson: true }))];
   if (resFilter === 'dp') files = files.filter(f => f.dp && !isExam(f.name)); else if (resFilter === 'lessons') files = files.filter(f => f.lesson); else if (resFilter === 'exams') files = files.filter(f => isExam(f.name));
-  const lessonsOnline = DATA.groups.flatMap(g => g.sessions.filter(s => s.lessonUrl).map(s => ({ g, s })));
+  const lessonsAll = DATA.groups.flatMap(g => g.sessions.filter(s => s.lessonUrl || s.lessonFileId).map(s => ({ g, s }))), up = DATA.uploads || {};
   return `${head('Lessons, exams and documents · offline', 'Resources')}
   <div class="seg chipsbar">${[['all', 'All'], ['dp', 'For the DP'], ['lessons', 'Lessons'], ['exams', 'Exams']].map(([k, l]) => `<button class="${resFilter === k ? 'on' : ''}" data-act="rf" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="files">${files.map(f => { const [kl, kc] = kind(f.mime); return `<div class="file"><span class="fi ${kc}">${kl}</span><div class="t"><b>${esc(f.name)}</b><span class="sub">${new Date(f.modified).toLocaleDateString('en-GB')} · ${offlineKeys.has(f.id) ? 'offline ✓' : 'online'}${f.dp ? ' · FR' : ''}</span></div><div class="fa"><button data-act="opendoc" data-id="${esc(f.id)}" aria-label="Open">${ic('eye')}</button><button data-act="sharedoc" data-id="${esc(f.id)}" aria-label="Send">${ic('share')}</button></div></div>`; }).join('') || empty('Claude puts lessons, exams, the classeur, fiches, relevés and PV here.')}</div>
-  ${resFilter === 'all' || resFilter === 'lessons' ? card('Online lessons', `<div class="list">${lessonsOnline.map(({ g, s }) => `<a class="row" href="${esc(s.lessonUrl)}" target="_blank" rel="noopener">${tag(g)}<span class="t"><b>S${s.n} · ${esc(s.title)}</b></span>${ic('world')}</a>`).join('') || empty('None yet.')}</div>`) : ''}`;
+  ${resFilter === 'all' || resFilter === 'lessons' ? card('Lessons by session', `<div class="list">${lessonsAll.map(({ g, s }) => `<button class="row" data-act="lesson" data-g="${esc(g.id)}" data-n="${s.n}">${tag(g)}<span class="t"><b>S${s.n} · ${esc(s.title)}</b><span class="muted">${s.lessonFileId ? (offlineKeys.has(s.lessonFileId) ? 'opens in the app · offline ✓' : 'opens in the app') : 'online only'}</span></span>${ic('presentation')}</button>`).join('') || empty('None yet.')}</div>`) : ''}
+  ${resFilter === 'all' ? card('My uploads', `<p class="sub">Put class lists, timetables, ZipGrade exports, photos or any file for Claude in <b>Google Drive › OFPPT Hub › My uploads</b>. Claude checks it at 09:47, 12:47 and 19:47 (Mon–Sat) and on Sunday evening, then updates the hub.</p>${up.folderId ? `<div class="actions"><a class="btn" href="https://drive.google.com/drive/folders/${esc(up.folderId)}" target="_blank" rel="noopener">${ic('folder-open')} Open My uploads in Drive</a></div>` : ''}<div class="list">${(up.seen || []).slice().reverse().slice(0, 12).map(x => `<div class="row"><span class="n">${ic('check')}</span><span class="t"><b>${esc(x.name)}</b><span class="muted">${esc(fmt((x.at || '').slice(0, 10)))}${x.result ? ' · ' + esc(x.result) : ''}</span></span></div>`).join('') || empty('Nothing processed yet.')}</div>`) : ''}`;
 }
 
 /* ---------- 8 · Admin (French documents for the DP) ---------- */
@@ -349,7 +353,7 @@ function vDev() {
   return `${head('Trainings, portfolio, statistics', 'Development')}
   <div class="kpis"><div class="kpi"><span>Hours taught</span><b>${totalH}</b></div><div class="kpi"><span>Lessons built</span><b>${lessons}</b></div><div class="kpi"><span>Groups</span><b>${DATA.groups.length}</b></div><div class="kpi"><span>Trainings</span><b>${perf.length + cur.length}</b></div></div>
   ${card('Trainings and perfectionnement', [...cur, ...perf].map(p => `<div class="row2"><span><b>${esc(p.theme || '')}</b><br><span class="sub">${esc(p.lieu || '')}</span></span><span>${esc(fmt(p.date || p.du || ''))}</span></div>`).join('') || empty('No training recorded yet.'), `<button class="link" data-act="ask" data-t="New training to add to my record: ">${ic('plus')} Add</button>`)}
-  ${card('Portfolio', `<p class="sub">Your best work for an inspection or a promotion file.</p><div class="list">${DATA.groups.flatMap(g => g.sessions.filter(s => s.lessonUrl).map(s => `<a class="row" href="${esc(s.lessonUrl)}" target="_blank" rel="noopener">${tag(g)}<span class="t"><b>${esc(s.title)}</b><span class="muted">Interactive lesson</span></span>${ic('world')}</a>`)).join('') || empty('Lessons will appear here.')}</div>`)}
+  ${card('Portfolio', `<p class="sub">Your best work for an inspection or a promotion file.</p><div class="list">${DATA.groups.flatMap(g => g.sessions.filter(s => s.lessonUrl || s.lessonFileId).map(s => `<button class="row" data-act="lesson" data-g="${esc(g.id)}" data-n="${s.n}">${tag(g)}<span class="t"><b>${esc(s.title)}</b><span class="muted">Interactive lesson</span></span>${ic('presentation')}</button>`)).join('') || empty('Lessons will appear here.')}</div>`)}
   ${card('Identification (Part I of the classeur)', `<div class="kvrow"><span>Name</span><b>${esc(t.nom || '—')}</b></div><div class="kvrow"><span>Matricule</span><b>${esc(t.matricule || 'to add')}</b></div><div class="kvrow"><span>Recruited</span><b>${esc(t.dateRecrutement ? fmt(t.dateRecrutement) : 'to add')}</b></div><div class="kvrow"><span>Diploma</span><b>${esc(t.diplome || 'to add')}</b></div><div class="kvrow"><span>Établissement</span><b>${esc(t.etablissement || 'to add')}</b></div>`, `<button class="link" data-act="ask" data-t="My details for the classeur: matricule …, date de recrutement …, grade …, diplôme …">${ic('pencil')} Update</button>`)}`;
 }
 
@@ -367,26 +371,42 @@ function vClaude() {
     <label class="iconbtn" aria-label="Take a photo">${ic('camera')}<input type="file" name="photo" accept="image/*" capture="environment" hidden></label>
     <button class="primary" type="submit">${ic('send')} Send</button></div></form></div>
   ${q.length ? card(`Waiting to send (${q.length})`, q.map(x => `<div class="row2"><span>${esc(x.text || x.name || x.kind)}</span><span class="pill warn">Offline</span></div>`).join('')) : ''}
-  ${card('What Claude does automatically', `<div class="auto">${[['inbox', 'Reads your messages and updates the hub', 'Mon–Sat · 09:47, 12:47, 19:47'], ['bell', 'Checks sessions, exams, deadlines and absences', 'Every morning · push notification'], ['calendar-week', 'Prepares next week: fiches PDF, missing lessons and exams', 'Sunday 18:23'], ['book', 'Classeur PDF for the DP in Resources', 'Last Sunday of the month']].map(([i, t, w]) => `<div class="au">${ic(i)}<span><b>${t}</b><span class="sub">${w}</span></span></div>`).join('')}</div>`)}`;
+  ${card('What Claude does automatically', `<div class="auto">${[['inbox', 'Reads your messages and the “My uploads” folder, then updates the hub', 'Mon–Sat · 09:47, 12:47, 19:47'], ['bell', 'Checks sessions, exams, deadlines and absences', 'Every morning · push notification'], ['calendar-week', 'Prepares next week: fiches PDF, missing lessons and exams', 'Sunday 18:23'], ['book', 'Classeur PDF for the DP in Resources', 'Last Sunday of the month']].map(([i, t, w]) => `<div class="au">${ic(i)}<span><b>${t}</b><span class="sub">${w}</span></span></div>`).join('')}</div>`)}`;
 }
 function vMore() { return `${head('', 'Menu')}<div class="apps big">${APPS.map(a => `<a class="app" href="${a[1]}"><span class="ai">${ic(a[2])}</span>${a[3]}</a>`).join('')}</div>`; }
 function vSettings() {
   const api = ls.get(LS.api) || '', p = ls.get(LS.pending, []), last = ls.get(LS.lastSync);
   return `${head('OFPPT Hub ' + APP_VERSION + ' · ' + (NATIVE ? 'Android' : 'web'), 'Settings')}
-  ${card('Drive sync', `<p class="sub">${api ? 'Connected to your Drive script.' : 'Demo mode: sample data.'}</p><label>Setup link (from the Drive document “lien de configuration”)</label><input id="linkIn" placeholder="https://zakariaghachi-dotcom.github.io/ofppt-hub/#/setup?api=…"><div class="actions"><button class="primary" data-act="link">Connect with this link</button><button data-act="sync">${ic('refresh')} Sync now</button></div><p class="sub">Last sync: ${last ? new Date(last).toLocaleString('en-GB') : '—'} · waiting changes: ${p.length}</p>`)}
+  ${card('Day and night', `<div class="seg3">${THEMES.map(([k, l, i]) => `<button class="${themeNow() === k ? 'on' : ''}" data-act="theme" data-v="${k}">${ic(i)} ${l}</button>`).join('')}</div><p class="sub">Auto follows your phone or computer.</p>`)}
+  ${card('Drive sync', `<p class="sub">${api ? 'Connected to your Drive.' : 'Not connected yet.'}</p><label>Setup link (from the Drive document “lien de configuration”)</label><input id="linkIn" placeholder="https://zakariaghachi-dotcom.github.io/ofppt-hub/#/setup?api=…"><div class="actions"><button class="primary" data-act="link">Connect with this link</button><button data-act="sync">${ic('refresh')} Sync now</button></div><p class="sub">Last sync: ${last ? new Date(last).toLocaleString('en-GB') : '—'} · waiting changes: ${p.length}</p>`)}
   ${card('Offline files', `<p class="sub">${offlineKeys.size} file(s) on this device, updated at every sync.</p><div class="actions"><button data-act="dlall">${ic('download')} Update now</button></div>`)}
   ${NATIVE ? '' : card('Install', `<p><b>Android:</b> <a class="link" href="download/OFPPT-Hub.apk">download the app (APK)</a>, then open it to install.</p><p><b>Laptop:</b> “Install” icon in the Chrome or Edge address bar.</p>`)}
   ${card('Calendar', `<p class="sub">${esc(DATA.calendarNote || '')}</p>${(DATA.holidays || []).map(h => `<div class="kvrow"><span>${esc(fmt(h.date))}</span><b>${esc(h.label)}</b></div>`).join('')}`)}`;
 }
 
+/* ---------- connect (first open on a device) ---------- */
+function vConnect() {
+  return `<div class="connect"><img src="icons/icon-192.png" alt=""><h1>Connect your Drive</h1><p class="sub">Your groups, trainees and lessons live in your Google Drive. Connect this device once and everything appears.</p>
+  ${card('How', `<ol><li>Open <b>Google Drive › OFPPT Hub › “OFPPT Hub – lien de configuration (privé)”</b>.</li><li>Copy the long link inside (press and hold › Copy).</li><li>Come back here and tap <b>Paste link</b>.</li></ol>
+  <button class="primary bigadd" data-act="paste">${ic('link')} Paste link</button>
+  <label>Or paste it here</label><input id="linkIn" placeholder="https://zakariaghachi-dotcom.github.io/ofppt-hub/#/setup?api=…"><div class="actions"><button data-act="link">${ic('check')} Connect</button></div>
+  <p class="sub">On the laptop you can simply open that link: it connects by itself.</p>`)}</div>`;
+}
+function vLoading() {
+  return `<div class="connect"><img src="icons/icon-192.png" alt=""><h1>${syncErr ? 'Could not reach your Drive' : 'Loading your groups…'}</h1>
+  <p class="sub">${syncErr ? `Check the internet connection, then try again. If it keeps failing, paste the setup link again. (${esc(syncErr)})` : 'This takes a few seconds the first time.'}</p>
+  ${syncErr ? `<div class="actions center"><button class="primary" data-act="sync">${ic('refresh')} Try again</button><button data-act="relink">Paste the link again</button></div>` : ''}</div>`;
+}
+
 /* ---------- router ---------- */
-const APPS = [['home', '#/', 'layout-dashboard', 'Dashboard'], ['planner', '#/planner', 'calendar-week', 'Planner'], ['calendar', '#/calendar', 'calendar', 'Calendar'], ['todo', '#/todo', 'list-check', 'To do'], ['class', '#/class', 'school', 'Live class'], ['groups', '#/groups', 'users', 'Groups'], ['grading', '#/grading', 'clipboard-check', 'Grading'], ['insights', '#/insights', 'chart-line', 'Insights'], ['resources', '#/resources', 'folder', 'Resources'], ['admin', '#/admin', 'building', 'Admin & DP'], ['messages', '#/messages', 'message', 'Messages'], ['dev', '#/dev', 'certificate', 'Development'], ['claude', '#/claude', 'sparkles', 'Claude'], ['settings', '#/settings', 'settings', 'Settings']];
+const APPS = [['home', '#/', 'layout-dashboard', 'Dashboard'], ['planner', '#/planner', 'calendar-week', 'Planner'], ['calendar', '#/calendar', 'calendar', 'Calendar'], ['todo', '#/todo', 'list-check', 'To do'], ['class', '#/class', 'school', 'Live class'], ['groups', '#/groups', 'users', 'Groups'], ['trainees', '#/trainees', 'user-plus', 'Trainees'], ['grading', '#/grading', 'clipboard-check', 'Grading'], ['insights', '#/insights', 'chart-line', 'Insights'], ['resources', '#/resources', 'folder', 'Resources'], ['admin', '#/admin', 'building', 'Admin & DP'], ['messages', '#/messages', 'message', 'Messages'], ['dev', '#/dev', 'certificate', 'Development'], ['claude', '#/claude', 'sparkles', 'Claude'], ['settings', '#/settings', 'settings', 'Settings']];
 const BOTTOM = [['home', '#/', 'layout-dashboard', 'Home'], ['planner', '#/planner', 'calendar-week', 'Planner'], ['fab'], ['class', '#/class', 'school', 'Class'], ['more', '#/more', 'grid-dots', 'More']];
 function render() {
   const h = location.hash || '#/', app = $('#app'); let m, cur = 'home', html;
   clearInterval(liveTick);
   const R = [
     [/^#\/group\/([^/]+)\/s\/(\d+)/, m => { const g = groupById(m[1]), s = g?.sessions.find(x => x.n === +m[2]); cur = 'groups'; return s && vSession(g, s); }],
+    [/^#\/trainees(?:\/([^/]+))?/, m => { const g = (m[1] && groupById(m[1])) || DATA.groups[0]; cur = 'trainees'; return g ? vStudents(g) : empty('No group yet.'); }],
     [/^#\/group\/([^/]+)\/students(?:\/(.+))?$/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vStudents(g, m[2] && decodeURIComponent(m[2])); }],
     [/^#\/group\/([^/]+)\/t\/(.+)$/, m => { const g = groupById(m[1]), s = g && student(g, decodeURIComponent(m[2])); cur = 'groups'; return s && vTrainee(g, s); }],
     [/^#\/group\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vGroup(g); }],
@@ -408,9 +428,12 @@ function render() {
     [/^#\/settings/, () => { cur = 'settings'; return vSettings(); }],
     [/^#\/more/, () => { cur = 'more'; return vMore(); }],
   ];
-  for (const [re, fn] of R) { if ((m = h.match(re))) { html = fn(m); break; } }
-  if (!html) { html = vHome(); cur = 'home'; }
-  app.innerHTML = (!ls.get(LS.api) && !h.startsWith('#/settings') ? `<a class="demo" href="#/settings">${ic('alert-triangle')} Demo mode: sample data with invented names. Tap to connect your Drive with the setup link.</a>` : '') + html;
+  const ready = ls.get(LS.api) && ls.get(LS.data);
+  if (!ready && !h.startsWith('#/settings')) { html = ls.get(LS.api) ? vLoading() : vConnect(); cur = ''; }
+  else { for (const [re, fn] of R) { if ((m = h.match(re))) { html = fn(m); break; } }
+    if (!html) { html = vHome(); cur = 'home'; } }
+  app.innerHTML = html;
+  if (/\/students\/new$/.test(h)) { const i = $('.addcard input[name=nom]'); if (i) { i.closest('.card').scrollIntoView({ block: 'start' }); i.focus(); } }
   $('#nav').innerHTML = APPS.map(([k, hr, i, l]) => `<a href="${hr}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l}</span></a>`).join('');
   const mobileCur = ['home', 'planner', 'class'].includes(cur) ? cur : 'more';
   $('#bnav').innerHTML = BOTTOM.map(b => b[0] === 'fab' ? `<a class="bfab" href="#/claude" aria-label="Send to Claude">${ic('plus')}</a>` : `<a href="${b[1]}" class="${mobileCur === b[0] ? 'on' : ''}">${ic(b[2])}<span>${b[3]}</span></a>`).join('');
@@ -437,7 +460,11 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, m = location.hash.match(/^#\/group\/([^/]+)\/s\/(\d+)/), lm = location.hash.match(/^#\/class\/([^/]+)\/(\d+)/);
   try {
-    if (act === 'link') { const v = $('#linkIn').value.trim(), q = new URLSearchParams(v.split('#/setup?')[1] || ''); if (!q.get('api') || !q.get('key')) return toast('Link not recognised'); ls.set(LS.api, q.get('api')); ls.set(LS.key, q.get('key')); ls.del(LS.data); toast('Connected'); await sync(true); location.hash = '#/'; return; }
+    if (act === 'theme') { applyTheme(b.dataset.v || (isDark() ? 'light' : 'dark')); return render(); }
+    if (act === 'lesson') { const g = groupById(b.dataset.g), s = g && g.sessions.find(x => x.n === +b.dataset.n); return s && openLesson(g, s); }
+    if (act === 'relink') { ls.del(LS.api); ls.del(LS.key); return render(); }
+    if (act === 'paste') { let v = ''; try { v = await navigator.clipboard.readText(); } catch { } if (!/#\/setup\?/.test(v)) { $('#linkIn').focus(); return toast('Press and hold in the box below, then Paste'); } $('#linkIn').value = v; }
+    if (act === 'link' || act === 'paste') { const v = $('#linkIn').value.trim(), q = new URLSearchParams(v.split('#/setup?')[1] || ''); if (!q.get('api') || !q.get('key')) return toast('Link not recognised'); ls.set(LS.api, q.get('api')); ls.set(LS.key, q.get('key')); ls.del(LS.data); ls.del(LS.docs); location.hash = '#/'; render(); await sync(true); return; }
     if (act === 'sync') return sync(true);
     if (act === 'dlall') { toast('Updating offline files…'); docsBusy = false; await refreshDocs(); return toast('Offline files up to date'); }
     if (act === 'opendoc') { e.preventDefault(); return await openDoc(b.dataset.id); }
@@ -520,8 +547,9 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 (async function boot() {
   const sm = location.hash.match(/^#\/setup\?(.*)$/);
   if (sm) { const q = new URLSearchParams(sm[1]); if (q.get('api')) ls.set(LS.api, q.get('api')); if (q.get('key')) ls.set(LS.key, q.get('key')); ls.del(LS.data); history.replaceState(null, '', location.pathname + '#/'); }
-  DATA = ls.get(LS.data);
-  if (!DATA) { try { DATA = await (await fetch('demo-data.json')).json(); } catch { DATA = { year: '', trainer: {}, groups: [], competences: [], perfectionnement: [], formationsAnnee: [], activites: [] }; } }
+  ls.del('hub.demo');
+  DATA = ls.get(LS.data) || { year: '', trainer: {}, groups: [], competences: [], perfectionnement: [], formationsAnnee: [], activites: [] };
+  applyTheme(themeNow());
   await refreshOfflineKeys();
   render(); sync(); scheduleNotifications();
   if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);

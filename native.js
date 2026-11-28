@@ -19,5 +19,8 @@
       await P.LocalNotifications.schedule({ notifications: list.map(n => ({ id: n.id, title: n.title, body: n.body, schedule: { at: n.at, allowWhileIdle: true }, smallIcon: 'ic_stat_hub' })) });
     }
   };
-  if (P.App) P.App.addListener('resume', () => { if (window.hubResume) window.hubResume(); });
+  if (P.App) {
+    P.App.addListener('resume', () => { if (window.hubResume) window.hubResume(); });
+    P.App.addListener('backButton', ({ canGoBack }) => { if (window.hubBack && window.hubBack()) return; if (canGoBack || location.hash.length > 2) history.back(); else P.App.exitApp(); });
+  }
 })();
