@@ -318,3 +318,19 @@ button.rec{background:var(--red)!important;color:#fff!important;animation:pulse 
 .viewer-bar #vNext{background:rgba(255,255,255,.32)}
 #vCount{color:#fff;font-size:13px;font-weight:600;white-space:nowrap;min-width:64px;text-align:center;opacity:.9}
 @media (max-width:700px){#vCount{display:none}.viewer-bar .vnav button{padding:0 10px}#viewerTitle{display:none}}
+/* 2.7 · answer sheets, scanner, corrected sheets */
+.sheets{display:flex;flex-direction:column;align-items:center;gap:14px}
+.sheetpage{background:#fff;box-shadow:var(--shadow);border-radius:6px;overflow:hidden;width:min(100%,820px)}
+.sheetpage svg{display:block;width:100%;height:auto}
+@page sheet{size:A4;margin:0}
+@media print{.sheets{display:block}.sheetpage{page:sheet;box-shadow:none;border-radius:0;width:210mm;height:297mm;page-break-after:always;break-after:page}.sheetpage svg{width:210mm;height:297mm}}
+.exlogo{height:13mm;margin-right:3mm}.exhead{align-items:center}.extip{font-size:12px;color:#555;margin:2px 0}.exlines div{border-bottom:1px solid #bbb;height:8mm}
+.scanwrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+@media (max-width:860px){.scanwrap{grid-template-columns:1fr}}
+.scancam{position:relative;background:#0b1220;border-radius:18px;overflow:hidden;aspect-ratio:3/4;max-height:70vh}
+.scancam video{width:100%;height:100%;object-fit:cover;display:block}
+.scanframe{position:absolute;inset:7% 12%;pointer-events:none}.scanframe i{position:absolute;width:34px;height:34px;border:4px solid rgba(255,255,255,.85)}
+.scanframe i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.scanframe i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}.scanframe i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.scanframe i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.scanstate{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:rgba(0,0,0,.55);color:#fff;font-weight:700;text-align:center}
+.scanres.ok{border-left:5px solid var(--green)}.scanres.warn{border-left:5px solid var(--orange)}
+.doubt{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}.doubt span{font-weight:800;width:62px;color:var(--orange)}.doubt button{min-width:44px;padding:8px 10px}.doubt input{width:110px}

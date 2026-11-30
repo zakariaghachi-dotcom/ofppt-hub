@@ -122,57 +122,6 @@ function applyReport(g, s) {
   toast(`Report saved · ${p.absents.length} absent · ${p.lates.length} late`);
 }
 
-/* ---------- exams from the question bank ---------- */
-const CC_PLAN = [['reading', 10], ['vocab', 15], ['grammar', 15], ['functions', 10]];
-const SKILL = { reading: 'Reading', vocab: 'Vocabulary', grammar: 'Grammar', functions: 'Functions' };
-function coveredSessions(g, a) { const m = String(a.covers || '').match(/S(\d+)\D+S?(\d+)/); const lo = m ? +m[1] : 1, hi = m ? +m[2] : (a.afterSession || 8); return g.sessions.filter(s => s.n >= lo && s.n <= hi); }
-function coverage(g, a) { const out = {}; for (const s of coveredSessions(g, a)) { out[s.n] = {}; for (const b of (s.bank || [])) out[s.n][b.k] = (out[s.n][b.k] || 0) + 1; } return out; }
-function seeded(seed) { let x = seed >>> 0 || 1; return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 1e6) / 1e6; }; }
-function sh(arr, r) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function buildPaper(g, a) {
-  const seed = (a.paper && a.paper.seed) || Date.now() % 1e9, r = seeded(seed), ses = coveredSessions(g, a), sections = [];
-  for (const [k, n] of CC_PLAN) {
-    if (k === 'reading') { const rd = a.reading; sections.push({ k, text: rd ? rd.text : '', title: rd ? rd.title : '', items: rd ? rd.items.slice(0, n) : [], need: n }); continue; }
-    const per = ses.map(s => sh((s.bank || []).filter(b => b.k === k), r)); const items = [];
-    for (let round = 0; items.length < n && per.some(p => p.length); round++) for (const p of per) { if (items.length < n && p.length) items.push(p.shift()); }
-    sections.push({ k, items, need: n });
-  }
-  return { seed, sections };
-}
-function versionOf(paper, v, a) {
-  const r = seeded(paper.seed + (v === 'B' ? 7919 : 0)); let no = 0; const key = [];
-  const secs = paper.sections.map(sec0 => { const sec = sec0.k === 'reading' && a && a.reading ? { ...sec0, text: a.reading.text, title: a.reading.title, items: a.reading.items.slice(0, sec0.need) } : sec0; const items = (v === 'B' ? sh(sec.items, r) : sec.items).map(q => { const order = v === 'B' ? sh([0, 1, 2], r) : [0, 1, 2]; const o = order.map(i => q.o[i]), c = order.indexOf(q.c); no++; key.push('ABC'[c]); return { no, q: q.q, o, c }; }); return { ...sec, items }; });
-  return { secs, key };
-}
-function examHtml(g, a, v, teacher) {
-  const p = a.paper; if (!p) return '';
-  const { secs, key } = versionOf(p, v, a), e = etabOf(g);
-  return `<div class="exam"><div class="exhead"><div><b>Office de la Formation Professionnelle et de la Promotion du Travail</b><br>${esc(e.dr || 'Direction Régionale')} · ${esc(e.name)}</div><div class="exbadge">${esc(a.type)} · Version ${v}${teacher ? ' · KEY' : ''}</div></div>
-    <table class="exinfo"><tr><td>Filière / Groupe : <b>${esc(g.filiere)} · ${esc(g.code)}</b></td><td>Module : <b>${esc(g.module)}</b></td></tr><tr><td>Date : ${esc(fmtFr(a.plannedDate) || '')}</td><td>Durée : 60 min · Barème : /20 · 50 questions (0,4 pt)</td></tr><tr><td>Nom et prénom : ______________________</td><td>CEF : ______________ · Answer on the ZipGrade sheet</td></tr></table>
-    ${secs.map(sec => `<h3>${SKILL[sec.k]} <span class="muted">(${sec.need} questions)</span></h3>${sec.k === 'reading' && sec.text ? `<div class="extext"><b>${esc(sec.title)}</b><p>${esc(sec.text).replace(/\n\n/g, '</p><p>')}</p></div>` : ''}
-      ${sec.items.length < sec.need ? `<p class="warnbox">${sec.need - sec.items.length} question(s) missing in the bank for this part${sec.k === 'reading' ? ' (Claude writes a new reading text with 10 questions)' : ''}.</p>` : ''}
-      <ol start="${sec.items[0] ? sec.items[0].no : 1}" class="exq">${sec.items.map(q => `<li>${esc(q.q)}<div class="exo">${q.o.map((o, i) => `<span class="${teacher && i === q.c ? 'right' : ''}">${'ABC'[i]}. ${esc(o)}</span>`).join('')}</div></li>`).join('')}</ol>`).join('')}
-    ${teacher ? `<h3>Answer key · Version ${v}</h3><div class="exkey">${key.map((k, i) => `<span>${i + 1} ${k}</span>`).join('')}</div>` : ''}
-    <div class="exfoot">${esc(g.code)} · ${esc(a.type)} · Version ${v} · ${esc(DATA.trainer.nom || '')}</div></div>`;
-}
-function zipKey(g, a, v) { const { key } = versionOf(a.paper, v, a); return key.map((k, i) => `${i + 1},${k}`).join('\n'); }
-function bankCard(g, a) {
-  const cov = coverage(g, a), ses = Object.keys(cov), tot = k => ses.reduce((x, n) => x + (cov[n][k] || 0), 0);
-  return card(`${ic('clipboard-check')} Question bank · ${esc(a.covers || '')}`, `<div class="tbl"><table><tr><th>Session</th>${CC_PLAN.map(([k]) => `<th>${SKILL[k]}</th>`).join('')}</tr>
-    ${ses.map(n => `<tr><td>S${n}</td>${CC_PLAN.map(([k]) => `<td>${k === 'reading' ? '—' : cov[n][k] || 0}</td>`).join('')}</tr>`).join('')}
-    <tr><td><b>Needed</b></td>${CC_PLAN.map(([k, n]) => `<td><b>${k === 'reading' ? (a.reading ? '✓ text' : 'new text') : tot(k) + '/' + n}</b></td>`).join('')}</tr></table></div>
-    <p class="sub">Questions come from the lessons you taught (vocabulary, grammar, useful phrases). The reading part needs a new text: Claude writes it.</p>
-    <div class="actions"><button class="primary" data-act="mkpaper" data-g="${esc(g.id)}" data-t="${a.type}">${ic('sparkles')} ${a.paper ? 'Make a new paper' : 'Make the paper (A + B)'}</button>
-    ${a.paper ? `<a class="btn" href="#/exam/${g.id}/${a.type}/A">${ic('eye')} Version A</a><a class="btn" href="#/exam/${g.id}/${a.type}/B">${ic('eye')} Version B</a><a class="btn" href="#/exam/${g.id}/${a.type}/key">${ic('check')} Keys</a>` : ''}
-    ${a.reading ? '' : `<button data-act="ask" data-t="${esc(`${g.code} ${a.type}: write the reading text (B-level of the group, theme of ${a.covers}) with 10 three-option questions and put it in the app`)}" data-g="${esc(g.id)}">${ic('book')} Reading text from Claude</button>`}
-    <button data-act="ask" data-t="${esc(`${g.code} ${a.type}: make the final PDFs (papers A/B, keys, ZipGrade keys, PV) from the paper in the app`)}" data-g="${esc(g.id)}">${ic('pdf')} PDFs + PV from Claude</button></div>`);
-}
-function vExam(g, a, v) {
-  if (!a || !a.paper) return empty('Make the paper first (Tests).');
-  return `<div class="noprint">${back(`#/tests/${g.id}/${a.type}`, 'Tests')}${head(`${esc(g.code)} · ${a.type}`, v === 'key' ? 'Answer keys' : 'Version ' + v, '')}<div class="actions">${NATIVE ? '' : `<button class="primary" onclick="window.print()">${ic('printer')} Print / save as PDF</button>`}${v === 'key' ? `<button data-act="zkey" data-g="${esc(g.id)}" data-t="${a.type}" data-v="A">${ic('share')} ZipGrade key A</button><button data-act="zkey" data-g="${esc(g.id)}" data-t="${a.type}" data-v="B">${ic('share')} ZipGrade key B</button>` : ''}</div></div>
-  ${v === 'key' ? examHtml(g, a, 'A', true) + examHtml(g, a, 'B', true) : examHtml(g, a, v, false)}`;
-}
-
 /* ---------- absence alerts ---------- */
 const ABS_LIMIT = () => ls.get('hub.abslimit', 3);
 function absenceAlerts() { const out = []; for (const g of visibleGroups()) for (const s of roster(g)) { const a = absCount(g, s.id), h = (g.alerts || {})[s.id]; if (a >= ABS_LIMIT() && (!h || h.count < a)) out.push({ g, s, a }); } return out; }
@@ -230,8 +179,6 @@ document.addEventListener('click', async e => {
       const base = $('#dictText').value ? $('#dictText').value + ' ' : '';
       return startDictation(ls.get('hub.dlang', 'en-GB'), t => { $('#dictText').value = base + t.trim(); showParse(g); }, () => { recog = null; const m = $('#micBtn'); if (m) { m.innerHTML = `${ic('microphone')} Start speaking`; m.classList.remove('rec'); } }); }
     if (act === 'dapply') { const s = g.sessions.find(x => x.n === +b.dataset.n); return applyReport(g, s); }
-    if (act === 'mkpaper') { if (a.paper && !confirm('Make a new paper? The current A/B versions will change.')) return; const p = buildPaper(g, { ...a, paper: null }); queue({ type: 'set', path: aPath(g, a, 'paper'), value: { seed: p.seed, made: today(), sections: p.sections.map(s => ({ k: s.k, need: s.need, items: s.k === 'reading' ? [] : s.items, text: s.text, title: s.title })) } }); return toast('Paper ready: versions A and B'); }
-    if (act === 'zkey') return shareText(zipKey(g, a, b.dataset.v));
     if (act === 'abshandled') { queue({ type: 'merge', path: ['groups', { id: g.id }, 'alerts'], value: { [b.dataset.s]: { count: +b.dataset.v, at: today() } } }); return toast('Marked as handled'); }
   } catch (err) { toast(err.message); }
 });
