@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '2.4.2';
+const APP_VERSION = '2.5.0';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -78,7 +78,7 @@ function todos() {
   return out.sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
 }
 const doneMap = () => ls.get(LS.todoDone, {});
-const isDone = x => x.id ? x.done : !!doneMap()[x.key];
+const isDone = x => x.id ? !!x.done : doneMap()[x.key] === true;
 const inGcal = key => !!(DATA.gcal || {})[key];
 /* private images (photo, signature) live in Drive › OFPPT Hub › assets; cached offline in IndexedDB */
 const ASSET = {};
@@ -206,7 +206,7 @@ $('#viewerClose').onclick = closeViewer;
 $('#viewerFull').onclick = () => { const v = $('#viewer'), on = v.classList.toggle('full'); $('#viewerFull').innerHTML = ic(on ? 'minimize' : 'maximize'); if (on && !NATIVE && !ls.get('hub.f11tip')) { ls.set('hub.f11tip', 1); toast('Tip: press F11 to hide the window bar too'); } };
 $('#viewer').addEventListener('click', e => { if (e.target.id === 'viewer') closeViewer(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(); });
-window.hubBack = closeViewer;
+window.hubBack = () => (typeof closeTopic === 'function' && closeTopic()) || closeViewer();
 /* lessons open inside the app (offline copy from Drive › lessons) */
 async function openLesson(g, s) {
   if (s.lessonFileId) return openDoc(s.lessonFileId);
