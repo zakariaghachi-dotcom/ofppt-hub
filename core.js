@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '2.3.2';
+const APP_VERSION = '2.4.0';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -74,10 +74,22 @@ function todos() {
     }
   }
   for (const x of deadlines()) { const d = daysTo(x.due); if (d !== null && d <= 14) out.push({ key: x.key, g: x.g, text: x.text, due: x.due, deadline: true }); }
-  for (const x of (DATA.todos || [])) out.push({ key: 'c-' + x.id, g: x.group ? groupById(x.group) : null, text: x.text, due: x.due || '', claude: true });
+  for (const x of (DATA.todos || [])) out.push({ key: 'c-' + x.id, id: x.id, g: x.group ? groupById(x.group) : null, text: x.text, due: x.due || '', time: x.time || '', claude: !x.manual, manual: !!x.manual, done: !!x.done, gkey: 'todo-' + x.id });
   return out.sort((a, b) => (a.due || '9').localeCompare(b.due || '9'));
 }
 const doneMap = () => ls.get(LS.todoDone, {});
+const isDone = x => x.id ? x.done : !!doneMap()[x.key];
+const inGcal = key => !!(DATA.gcal || {})[key];
+/* private images (photo, signature) live in Drive › OFPPT Hub › assets; cached offline in IndexedDB */
+const ASSET = {};
+async function loadAssets() {
+  const t = DATA.trainer || {};
+  for (const [k, id] of [['photo', t.photoFileId], ['signature', t.signatureFileId]]) {
+    if (!id || ASSET[k + 'Id'] === id) continue;
+    try { let f = await idb.get(id); if (!f && navigator.onLine && ls.get(LS.api)) { await fetchFile(id); f = await idb.get(id); }
+      if (f) { ASSET[k] = URL.createObjectURL(fileBlob(f)); ASSET[k + 'Id'] = id; render(); } } catch (e) { console.warn(e); }
+  }
+}
 
 /* ---------- operations ---------- */
 function queue(op) {
@@ -111,7 +123,7 @@ async function sync(manual = false) {
     if (pending.length) ls.set(LS.pending, ls.get(LS.pending, []).slice(pending.length));
     DATA = data; ls.get(LS.pending, []).forEach(op => HubOps.apply(DATA, op));
     ls.set(LS.data, DATA); ls.set(LS.lastSync, Date.now());
-    syncErr = ''; syncing = false; render(); scheduleNotifications(); flushInbox(); refreshDocs(); if (manual) toast('Synced with Drive');
+    syncErr = ''; syncing = false; render(); loadAssets(); scheduleNotifications(); flushInbox(); refreshDocs(); if (manual) toast('Synced with Drive');
   } catch (e) { console.warn(e); syncing = false; syncErr = e.message || 'network'; setSync('off', 'Sync error'); if (!ls.get(LS.data)) render(); if (manual) toast('Could not sync: ' + e.message); return; }
   syncLabel();
 }

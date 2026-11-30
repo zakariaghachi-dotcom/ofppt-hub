@@ -1,3 +1,5 @@
+/* the trainer's own signature (private image from Drive › assets) on every signed French page */
+function trainerSign() { const t = DATA.trainer || {}; return `<div class="trainer">Le formateur : <b>${esc(t.nom || '')}</b>${ASSET.signature ? `<img src="${ASSET.signature}" alt="Signature">` : '<br><br>______________________'}</div>`; }
 /* French documents for the DP: fiche de préparation table + classeur pédagogique */
 function prepTable(s) {
   const p = s.prep; if (!p) return '<p class="muted">Fiche de préparation à venir.</p>';
@@ -15,7 +17,7 @@ function vClasseur() {
   const y0 = parseInt(DATA.year, 10) || new Date().getFullYear();
   const monthEnd = i => iso(new Date(i < 4 ? y0 : y0 + 1, (i < 4 ? 9 + i : i - 4 + 1), 0));
   const cumul = (g, end) => g.sessions.reduce((a, s) => a + (s.doneDate && s.doneDate <= end ? (s.doneHours ?? s.hours) : 0), 0);
-  const signer = `<div class="sign">Émargement du Directeur Pédagogique : ______________________</div>`;
+  const signer = `<div class="fsign"><div class="sign">Émargement du Directeur Pédagogique : ______________________</div>${trainerSign()}</div>`;
   const obj = s => cell(s.objectifFr || s.objective);
   const jour = { Monday: 'Lundi', Tuesday: 'Mardi', Wednesday: 'Mercredi', Thursday: 'Jeudi', Friday: 'Vendredi', Saturday: 'Samedi' };
   return `<div class="noprint">${back('#/', 'Home')}${head('French document for the DP · always up to date', 'Classeur')}<div class="actions">${NATIVE ? `<a class="btn primary" href="#/docs">${ic('file')} Classeur PDF (Documents)</a>` : `<button class="primary" onclick="window.print()">${ic('printer')} Print / save as PDF</button>`}</div></div>
@@ -65,7 +67,7 @@ function vClasseur() {
     </table></div>${signer}`; }).join('')}
     <h3>Synthèse mensuelle de l'avancement (heures cumulées)</h3>
     <div class="tbl"><table><tr><th>Groupe</th><th>Masse</th>${months.map(m => `<th>${m}</th>`).join('')}</tr>${G.map(g => `<tr><td>${cell(g.code)}</td><td>${g.hours}</td>${months.map((_, i) => `<td>${cumul(g, monthEnd(i)) || ''}</td>`).join('')}</tr>`).join('')}</table></div>
-    <div class="sign">Visa du Directeur Pédagogique : ______________________</div>
+    <div class="fsign"><div class="sign">Visa du Directeur Pédagogique : ______________________</div>${trainerSign()}</div>
   </section>
   <section class="page"><div class="part">Partie IV</div><h2>Planification et suivi des évaluations</h2>
     <h3>1. Contrôles continus</h3>

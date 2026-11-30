@@ -38,7 +38,8 @@ function eventsOn(dateIso) {
   }
   for (const x of deadlines()) if (x.kind === 'deadline' && x.due === dateIso) ev.push({ kind: 'deadline', g: x.g, t: x.text });
   for (const h of (DATA.holidays || [])) if (h.date === dateIso) ev.push({ kind: 'holiday', t: h.label });
-  for (const e of (DATA.events || [])) if (e.date === dateIso) ev.push({ kind: 'event', g: e.group ? groupById(e.group) : null, t: e.title });
+  for (const e of (DATA.events || [])) if (e.date === dateIso) ev.push({ kind: 'event', g: e.group ? groupById(e.group) : null, t: e.title, time: e.time || '', id: e.id, manual: e.manual, place: e.place });
+  for (const x of (DATA.todos || [])) if (x.manual && x.due === dateIso && !x.done) ev.push({ kind: 'task', g: x.group ? groupById(x.group) : null, t: x.text, time: x.time || '', id: x.id, manual: true });
   return ev;
 }
 function atRisk(g) {
@@ -73,8 +74,8 @@ function vHome() {
   for (const x of deadlines()) { const d = daysTo(x.due); if (d !== null && d <= 14) alerts.push({ cls: d < 0 ? 'urgent' : d <= 3 ? 'soon' : '', label: d < 0 ? 'Overdue' : d === 0 ? 'Today' : `In ${d} d`, g: x.g, text: x.text, href: x.kind === 'exam' ? '#/grading' : '#/admin' }); }
   for (const g of DATA.groups) for (const s of g.sessions) if (!s.doneDate && s.plannedDate && s.plannedDate < t) alerts.push({ cls: 'urgent', label: 'Confirm', g, text: `S${s.n} of ${fmt(s.plannedDate)}: taught? who was absent?`, href: `#/group/${g.id}/s/${s.n}` });
   for (const g of DATA.groups) for (const r of atRisk(g)) alerts.push({ cls: 'soon', label: 'Trainee', g, text: `${r.s.name}: ${r.a >= 3 ? r.a + ' absences' : 'CC average ' + r.avg.toFixed(1)}`, href: `#/group/${g.id}/t/${encodeURIComponent(r.s.id)}` });
-  return `${ls.get(LS.seenVersion) !== APP_VERSION ? `<div class="card new"><b>New in ${APP_VERSION}</b> · day and night mode (moon button), lessons open inside the app (also offline), trainee list editor in Groups › Trainees, and a “My uploads” folder in Drive for anything you share. <button data-act="seen">Got it</button></div>` : ''}
-  <div class="phead"><div><h1 class="hello">Welcome back, ${esc(name)}</h1><div class="sub">${esc(fmtLong(new Date()))}</div></div><div class="stools">${themeBtn()}<a class="avatar" href="#/settings" aria-label="Settings">${esc((DATA.trainer.nom || 'Z G').split(' ').map(w => w[0]).slice(0, 2).join(''))}</a></div></div>
+  return `${ls.get(LS.seenVersion) !== APP_VERSION ? `<div class="card new"><b>New in ${APP_VERSION}</b> · add your own tasks and events (To do, Planner, Calendar) and see them in your phone’s Google Calendar; your photo and the new OFPPT app icon; your signature on the classeur and fiches; lessons zoom with the touchpad. <button data-act="seen">Got it</button></div>` : ''}
+  <div class="phead"><div class="hellobox">${ASSET.photo ? `<img class="me-photo" src="${ASSET.photo}" alt="">` : `<span class="me-photo ini">${esc((DATA.trainer.nom || 'Z G').split(' ').map(w => w[0]).slice(0, 2).join(''))}</span>`}<div><h1 class="hello">Welcome back, ${esc(name)}</h1><div class="sub">${esc(fmtLong(new Date()))}</div></div></div><div class="stools">${themeBtn()}<a class="headbtn btn" href="#/settings" aria-label="Settings">${ic('settings')}</a></div></div>
   <div class="dash">
     ${card(todayS.length ? "Today's class schedule" : 'Next class', focus.length ? `<div class="timeline">${focus.map(({ g, s }) => `<a class="tl" href="#/group/${g.id}/s/${s.n}"><span class="tt">${esc(s.plannedTime || '')}</span><span class="tdot" style="--c:${esc(g.color)}"></span><span class="tc" style="--c:${esc(g.color)}"><b>${esc(g.code)} · S${s.n} · ${esc(s.title)}</b><span>Room ${esc(s.room || g.room || '—')} · ${esc(fmt(s.plannedDate))}${assessFor(g, s.n).length ? ' · ' + assessFor(g, s.n).map(a => a.type).join(' + ') : ''}</span></span><span class="pill ${s.plannedDate === t ? 'warn' : ''}">${s.plannedDate === t ? 'Today' : esc(rel(s.plannedDate))}</span></a>`).join('')}</div>` : empty('No session planned. Send me your timetable.'), `<a class="link" href="#/planner">Week ${ic('chevron-right')}</a>`, 'span2')}
     ${card('Attendance', att !== null ? `${gauge(att, att + '%', 'last session')}<div class="gstats"><span>Present <b>${(lh.g.students || []).length - (lh.s.absents || []).length - latesOf(lh.s).length}</b></span><span>Absent <b>${(lh.s.absents || []).length}</b></span><span>Late <b>${latesOf(lh.s).length}</b></span></div>` : `${gauge(0, '—', 'no session yet')}`, '', 'center')}
@@ -93,35 +94,58 @@ function vPlanner() {
   const days = [...Array(6)].map((_, i) => { const d = new Date(ws); d.setDate(d.getDate() + i); return d; });
   const label = `${days[0].toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${days[5].toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;
   const slots = [['08:30', 'Morning'], ['13:30', 'Afternoon']];
-  const cell = (d, slot) => { const iso_ = iso(d), ev = eventsOn(iso_).filter(e => e.kind === 'session' && ((e.time || '13:30') < '13:00' ? 'Morning' : 'Afternoon') === slot[1]);
-    return ev.map(e => `<a class="slot" href="#/group/${e.g.id}/s/${e.s.n}" style="--c:${esc(e.g.color)}"><b>${esc(e.g.code)} · S${e.s.n}</b><span>${esc(e.s.plannedTime || '')}–${esc((e.g.time || '').split('–')[1] || '')} · ${esc(e.s.room || '')}</span><span class="st2">${e.s.doneDate ? 'Done' : esc(e.s.title)}</span>${assessFor(e.g, e.s.n).map(a => `<em>${a.type}</em>`).join('')}</a>`).join('') || '<span class="free">+</span>'; };
-  return `${head('Weekly timetable', 'Planner', `<div class="seg"><button data-act="wk" data-v="-1" aria-label="Previous week">${ic('chevron-left')}</button><button data-act="wk" data-v="0">This week</button><button data-act="wk" data-v="1" aria-label="Next week">${ic('chevron-right')}</button></div>`)}
+  const slotOf = e => ((e.time || (e.kind === 'session' ? '13:30' : '08:00')) < '13:00' ? 'Morning' : 'Afternoon');
+  const cell = (d, slot) => { const iso_ = iso(d), ev = eventsOn(iso_).filter(e => ['session', 'event', 'task'].includes(e.kind) && slotOf(e) === slot[1]);
+    return ev.map(e => e.kind === 'session' ? `<a class="slot" href="#/group/${e.g.id}/s/${e.s.n}" style="--c:${esc(e.g.color)}"><b>${esc(e.g.code)} · S${e.s.n}</b><span>${esc(e.s.plannedTime || '')}–${esc((e.g.time || '').split('–')[1] || '')} · ${esc(e.s.room || '')}</span><span class="st2">${e.s.doneDate ? 'Done' : esc(e.s.title)}</span>${assessFor(e.g, e.s.n).map(a => `<em>${a.type}</em>`).join('')}</a>`
+      : `<a class="slot mine ${e.kind}" href="#/edit/${e.kind}/${encodeURIComponent(e.id)}"><b>${e.kind === 'task' ? ic('check') : ''}${esc(e.t)}</b><span>${esc(e.time || 'All day')}${e.place ? ' · ' + esc(e.place) : ''}</span></a>`).join('') + `<a class="free" href="#/add/event/${iso_}/${slot[0]}" aria-label="Add">+</a>`; };
+  return `${head('Weekly timetable', 'Planner', `<div class="hacts"><a class="btn primary" href="#/add/event">${ic('plus')} Add</a><div class="seg"><button data-act="wk" data-v="-1" aria-label="Previous week">${ic('chevron-left')}</button><button data-act="wk" data-v="0">This week</button><button data-act="wk" data-v="1" aria-label="Next week">${ic('chevron-right')}</button></div></div>`)}
   <p class="sub">${esc(label)}</p>
   <div class="week">
     <div class="wh"></div>${days.map(d => `<div class="wh ${iso(d) === today() ? 'now' : ''}">${d.toLocaleDateString('en-GB', { weekday: 'short' })}<b>${d.getDate()}</b>${eventsOn(iso(d)).some(e => e.kind === 'holiday') ? '<span class="hol">Holiday</span>' : ''}</div>`).join('')}
     ${slots.map(sl => `<div class="wt">${sl[1]}<span>${sl[0]}</span></div>${days.map(d => `<div class="wc">${cell(d, sl)}</div>`).join('')}`).join('')}
   </div>
-  <div class="grid2"><a class="card tilelink" href="#/calendar">${ic('calendar')}<b>Month calendar</b><span>Sessions, exams, deadlines, holidays</span></a><a class="card tilelink" href="#/todo">${ic('list-check')}<b>To do</b><span>${todos().filter(x => !doneMap()[x.key]).length} open tasks</span></a></div>`;
+  <div class="grid2"><a class="card tilelink" href="#/calendar">${ic('calendar')}<b>Month calendar</b><span>Sessions, exams, deadlines, holidays</span></a><a class="card tilelink" href="#/todo">${ic('list-check')}<b>To do</b><span>${todos().filter(x => !isDone(x)).length} open tasks</span></a></div>`;
 }
 function vCalendar() {
   const now = new Date(); const m0 = new Date(now.getFullYear(), now.getMonth() + calOffset, 1, 12);
   const start = weekStart(m0), cells = [...Array(42)].map((_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
   const monthEv = [];
   for (const d of cells) if (d.getMonth() === m0.getMonth()) for (const e of eventsOn(iso(d))) monthEv.push({ d, e });
-  return `${back('#/planner', 'Planner')}${head('Sessions · exams · deadlines · holidays', esc(m0.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })), `<div class="seg"><button data-act="cal" data-v="-1" aria-label="Previous month">${ic('chevron-left')}</button><button data-act="cal" data-v="0">Today</button><button data-act="cal" data-v="1" aria-label="Next month">${ic('chevron-right')}</button></div>`)}
+  return `${back('#/planner', 'Planner')}${head('Sessions · exams · deadlines · holidays · your events', esc(m0.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })), `<div class="hacts"><a class="btn primary" href="#/add/event">${ic('plus')} Add</a><div class="seg"><button data-act="cal" data-v="-1" aria-label="Previous month">${ic('chevron-left')}</button><button data-act="cal" data-v="0">Today</button><button data-act="cal" data-v="1" aria-label="Next month">${ic('chevron-right')}</button></div></div>`)}
   <div class="card"><div class="month">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(w => `<div class="mh">${w}</div>`).join('')}
-  ${cells.map(d => { const ev = eventsOn(iso(d)); return `<div class="md ${d.getMonth() !== m0.getMonth() ? 'out' : ''} ${iso(d) === today() ? 'now' : ''}"><span class="dn">${d.getDate()}</span>${ev.slice(0, 3).map(e => `<span class="me ${e.kind}" style="--c:${esc(e.g?.color || '#1F7A80')}">${esc(e.kind === 'holiday' ? e.t : e.kind === 'deadline' ? 'Deadline' : e.t)}</span>`).join('')}${ev.length > 3 ? `<span class="more">+${ev.length - 3}</span>` : ''}</div>`; }).join('')}</div>
-  <div class="legend"><span class="me session">Session</span><span class="me exam">Exam</span><span class="me deadline">Deadline</span><span class="me holiday">Holiday</span></div></div>
-  ${card('This month', monthEv.length ? `<div class="list">${monthEv.map(({ d, e }) => `<div class="row"><span class="day"><b>${d.getDate()}</b>${d.toLocaleDateString('en-GB', { weekday: 'short' })}</span><span class="t"><b>${esc(e.t)}</b><span class="muted">${esc(e.kind)}${e.time ? ' · ' + esc(e.time) : ''}</span></span>${tag(e.g)}</div>`).join('')}</div>` : empty('Nothing this month.'))}
+  ${cells.map(d => { const ev = eventsOn(iso(d)); return `<div class="md ${d.getMonth() !== m0.getMonth() ? 'out' : ''} ${iso(d) === today() ? 'now' : ''}" data-act="dayadd" data-d="${iso(d)}"><span class="dn">${d.getDate()}</span>${ev.slice(0, 3).map(e => `<span class="me ${e.kind}" style="--c:${esc(e.g?.color || '#1F7A80')}">${esc(e.kind === 'holiday' ? e.t : e.kind === 'deadline' ? 'Deadline' : e.t)}</span>`).join('')}${ev.length > 3 ? `<span class="more">+${ev.length - 3}</span>` : ''}</div>`; }).join('')}</div>
+  <div class="legend"><span class="me session">Session</span><span class="me exam">Exam</span><span class="me deadline">Deadline</span><span class="me holiday">Holiday</span><span class="me event">Your event</span><span class="me task">Your task</span></div><p class="sub">Tap a day to add something on that date.</p></div>
+  ${card('This month', monthEv.length ? `<div class="list">${monthEv.map(({ d, e }) => { const inner = `<span class="day"><b>${d.getDate()}</b>${d.toLocaleDateString('en-GB', { weekday: 'short' })}</span><span class="t"><b>${esc(e.t)}</b><span class="muted">${esc(e.kind === 'event' ? 'your event' : e.kind === 'task' ? 'your task' : e.kind)}${e.time ? ' · ' + esc(e.time) : ''}${e.place ? ' · ' + esc(e.place) : ''}</span></span>${tag(e.g)}${e.manual ? gpill((e.kind === 'task' ? 'todo-' : 'event-') + e.id) + ic('pencil') : ''}`; return e.manual ? `<a class="row" href="#/edit/${e.kind}/${encodeURIComponent(e.id)}">${inner}</a>` : `<div class="row">${inner}</div>`; }).join('')}</div>` : empty('Nothing this month.'))}
   <p class="sub">${esc(DATA.calendarNote || '')}</p>`;
 }
 function vTodo() {
-  const td = todos(), dm = doneMap(), t = today();
+  const td = todos(), t = today();
   const sections = [['Overdue', x => x.due && x.due < t], ['Today', x => x.due === t], ['Tomorrow', x => x.due === addDays(t, 1)], ['Later', x => !x.due || x.due > addDays(t, 1)]];
   const html = sections.map(([label, f]) => { const items = td.filter(f); if (!items.length) return ''; return `<h2>${label} <span class="muted">${items.length}</span></h2><div class="card tasks">${items.map(x => `
-    <div class="task ${dm[x.key] ? 'done' : ''}"><button class="ck" data-act="tick" data-k="${esc(x.key)}" aria-label="Mark done"></button>
-    <div class="t">${x.link ? `<a href="${x.link}">${esc(x.text)}</a>` : esc(x.text)}<div class="tags">${tag(x.g)}${x.deadline ? `<span class="pill late">due ${esc(rel(x.due))}</span>` : (x.due && (label === 'Later' || label === 'Overdue') ? `<span class="pill">${esc(fmt(x.due))}</span>` : '')}${x.claude ? '<span class="pill">from Claude</span>' : ''}</div></div></div>`).join('')}</div>`; }).join('');
-  return `${back('#/planner', 'Planner')}${head('Written for you by Claude', 'To do')}${html || empty('Nothing to do. Enjoy!')}`;
+    <div class="task ${isDone(x) ? 'done' : ''}"><button class="ck" data-act="tick" data-k="${esc(x.key)}" data-id="${esc(x.id || '')}" aria-label="Mark done"></button>
+    <div class="t">${x.link ? `<a href="${x.link}">${esc(x.text)}</a>` : esc(x.text)}<div class="tags">${tag(x.g)}${x.deadline ? `<span class="pill late">due ${esc(rel(x.due))}</span>` : (x.due && (label === 'Later' || label === 'Overdue') ? `<span class="pill">${esc(fmt(x.due))}</span>` : '')}${x.time ? `<span class="pill">${esc(x.time)}</span>` : ''}${x.claude ? '<span class="pill">from Claude</span>' : ''}${x.manual ? gpill(x.gkey) : ''}</div></div>${x.id ? `<a class="btn ib" href="#/edit/task/${encodeURIComponent(x.id)}" aria-label="Edit">${ic('pencil')}</a>` : ''}</div>`).join('')}</div>`; }).join('');
+  return `${back('#/planner', 'Planner')}${head('Yours and Claude’s', 'To do', `<a class="btn primary" href="#/add/task">${ic('plus')} Add a task</a>`)}${html || empty('Nothing to do. Enjoy!')}`;
+}
+
+const gpill = key => inGcal(key) ? `<span class="pill gc">${ic('calendar')} Google Calendar ✓</span>` : `<span class="pill">${ic('refresh')} to Google Calendar soon</span>`;
+function vAdd(kind, a, b) {
+  const isEdit = kind.startsWith('edit:'), type = isEdit ? kind.slice(5) : kind;
+  const list = type === 'task' ? (DATA.todos || []) : (DATA.events || []), it = isEdit ? list.find(x => x.id === a) : null;
+  if (isEdit && !it) return empty('This item no longer exists.');
+  const date = it ? (type === 'task' ? it.due : it.date) : (a || ''), time = it ? it.time || '' : (b || '');
+  const grp = `<label>Group (optional)</label><select name="group"><option value="">—</option>${DATA.groups.map(g => `<option value="${esc(g.id)}" ${it && it.group === g.id ? 'selected' : ''}>${esc(g.code)}</option>`).join('')}</select>`;
+  return `${back(type === 'task' ? '#/todo' : '#/calendar', type === 'task' ? 'To do' : 'Calendar')}${head(isEdit ? 'Edit' : 'Add', type === 'task' ? 'Task' : 'Event')}
+  ${isEdit ? '' : `<div class="seg chipsbar"><a class="${type === 'event' ? 'on' : ''}" href="#/add/event${date ? '/' + date : ''}">Event (meeting, appointment…)</a><a class="${type === 'task' ? 'on' : ''}" href="#/add/task${date ? '/' + date : ''}">Task (something to do)</a></div>`}
+  ${card('', `<form id="itemForm" data-type="${type}" data-id="${esc(it ? it.id : '')}">
+    <label>${type === 'task' ? 'What to do' : 'Title'}</label><input name="title" required value="${esc(it ? (it.text || it.title) : '')}" placeholder="${type === 'task' ? 'Send the CC1 marks to the DP' : 'Conseil de classe AA101'}">
+    <div class="sgrid"><div><label>Date${type === 'task' ? ' (optional)' : ''}</label><input type="date" name="date" ${type === 'event' ? 'required' : ''} value="${esc(date)}"></div>
+    <div><label>Start time (optional)</label><input type="time" name="time" value="${esc(time)}"></div>
+    <div><label>End time (optional)</label><input type="time" name="end" value="${esc(it ? it.end || '' : '')}"></div></div>
+    ${type === 'event' ? `<label>Place (optional)</label><input name="place" value="${esc(it ? it.place || '' : '')}" placeholder="Salle des réunions, ISTA Aït Melloul">` : ''}
+    ${grp}<label>Note (optional)</label><textarea name="note" rows="2">${esc(it ? it.note || '' : '')}</textarea>
+    <label class="chk2"><input type="checkbox" name="gcal" ${!it || it.gcal !== false ? 'checked' : ''}> Show it in my Google Calendar (phone)</label>
+    <div class="actions"><button class="primary" type="submit">${ic('check')} ${isEdit ? 'Save' : 'Add'}</button>${isEdit ? `<button type="button" class="danger" data-act="idel" data-type="${type}" data-id="${esc(it.id)}">${ic('trash')} Delete</button>` : ''}</div></form>`)}
+  ${isEdit ? `<p class="sub">${inGcal((type === 'task' ? 'todo-' : 'event-') + it.id) ? 'Already in your Google Calendar: changes reach it at the next Claude check (09:47, 12:47, 19:47).' : 'Claude adds it to your Google Calendar at the next check (09:47, 12:47 or 19:47, Mon–Sat).'}</p>` : '<p class="sub">It appears in the app at once, and in your Google Calendar after the next Claude check (09:47, 12:47 or 19:47, Mon–Sat).</p>'}`;
 }
 
 /* ---------- 3 · Groups, trainees, sessions ---------- */
@@ -185,7 +209,7 @@ function vFiche(g, s) {
   return `<div class="noprint">${back(`#/group/${g.id}/s/${s.n}`, 'S' + s.n)}<div class="actions"><button class="primary" onclick="window.print()">${ic('printer')} Print / save as PDF</button></div></div>
   <div class="doc"><section class="page"><div class="part">Fiche de préparation de séance</div><h2>${esc(g.code)} · Séance ${s.n}</h2>
   <div class="kv"><div><span>Filière / Groupe</span>${esc(g.filiereCode)} · ${esc(g.code)}</div><div><span>Module</span>${esc(g.module)}</div><div><span>Date</span>${fmtFr(s.doneDate || s.plannedDate)}</div><div><span>Durée</span>${s.hours} h</div><div><span>Espace</span>${esc(s.prep?.espace || '')}</div><div><span>Équipements</span>${esc(s.prep?.supports || '')}</div></div>
-  <p class="small"><b>Objectif opérationnel :</b> ${esc(s.objectifFr || s.objective)}</p>${prepTable(s)}<div class="sign">Visa du Directeur Pédagogique : ______________________</div></section></div>`;
+  <p class="small"><b>Objectif opérationnel :</b> ${esc(s.objectifFr || s.objective)}</p>${prepTable(s)}<div class="fsign"><div class="sign">Visa du Directeur Pédagogique : ______________________</div>${trainerSign()}</div></section></div>`;
 }
 
 /* ---------- 4 · Live class tracker ---------- */
@@ -416,6 +440,8 @@ function render() {
     [/^#\/class\/([^/]+)\/(\d+)/, m => { const g = groupById(m[1]), s = g?.sessions.find(x => x.n === +m[2]); cur = 'class'; return s && vClass(g, s); }],
     [/^#\/class/, () => { cur = 'class'; return vClassPick(); }],
     [/^#\/planner/, () => { cur = 'planner'; return vPlanner(); }],
+    [/^#\/add\/(task|event)(?:\/([\d-]+))?(?:\/([\d:]+))?/, m => { cur = m[1] === 'task' ? 'todo' : 'calendar'; return vAdd(m[1], m[2], m[3]); }],
+    [/^#\/edit\/(task|event)\/(.+)$/, m => { cur = m[1] === 'task' ? 'todo' : 'calendar'; return vAdd('edit:' + m[1], decodeURIComponent(m[2])); }],
     [/^#\/calendar/, () => { cur = 'calendar'; return vCalendar(); }],
     [/^#\/todo/, () => { cur = 'todo'; return vTodo(); }],
     [/^#\/groups/, () => { cur = 'groups'; return vGroups(); }],
@@ -471,7 +497,9 @@ document.addEventListener('click', async e => {
     if (act === 'opendoc') { e.preventDefault(); return await openDoc(b.dataset.id); }
     if (act === 'sharedoc') return await shareDoc(b.dataset.id);
     if (act === 'seen') { ls.set(LS.seenVersion, APP_VERSION); return render(); }
-    if (act === 'tick') { const dm = doneMap(); dm[b.dataset.k] = !dm[b.dataset.k]; ls.set(LS.todoDone, dm); return render(); }
+    if (act === 'tick') { if (b.dataset.id) { const x = (DATA.todos || []).find(y => y.id === b.dataset.id); queue({ type: 'merge', path: ['todos', { id: b.dataset.id }], value: { done: !(x && x.done), doneAt: new Date().toISOString() } }); return; } const dm = doneMap(); dm[b.dataset.k] = !dm[b.dataset.k]; ls.set(LS.todoDone, dm); return render(); }
+    if (act === 'dayadd') { location.hash = '#/add/event/' + b.dataset.d; return; }
+    if (act === 'idel') { if (!confirm('Delete this ' + b.dataset.type + '? It is also removed from your Google Calendar at the next check.')) return; queue({ type: 'remove', path: [b.dataset.type === 'task' ? 'todos' : 'events'], match: { id: b.dataset.id } }); toast('Deleted'); location.hash = b.dataset.type === 'task' ? '#/todo' : '#/calendar'; return; }
     if (act === 'brief') { const bd = briefDone(); bd[b.dataset.k] = !bd[b.dataset.k]; ls.set('hub.brief', bd); return render(); }
     if (act === 'wk') { plannerOffset = +b.dataset.v === 0 ? 0 : plannerOffset + +b.dataset.v; return render(); }
     if (act === 'cal') { calOffset = +b.dataset.v === 0 ? 0 : calOffset + +b.dataset.v; return render(); }
@@ -520,6 +548,14 @@ document.addEventListener('submit', async e => {
     } catch (err) { toast(err.message); }
     return;
   }
+  if (f.id === 'itemForm') {
+    const type = f.dataset.type, id = f.dataset.id || ('m' + Date.now().toString(36)), title = (F.get('title') || '').trim(), date = F.get('date') || '';
+    if (!title) return toast('Write a title');
+    const common = { id, manual: true, time: F.get('time') || '', end: F.get('end') || '', group: F.get('group') || '', note: (F.get('note') || '').trim(), gcal: !!F.get('gcal'), updated: new Date().toISOString() };
+    const value = type === 'task' ? Object.assign(common, { text: title, due: date }) : Object.assign(common, { title, date, place: (F.get('place') || '').trim() });
+    queue({ type: 'upsert', path: [type === 'task' ? 'todos' : 'events'], match: { id }, value });
+    toast(f.dataset.id ? 'Saved' : (type === 'task' ? 'Task added' : 'Event added')); location.hash = type === 'task' ? '#/todo' : '#/calendar'; return;
+  }
   if (f.classList.contains('sform')) {
     const g = groupById(f.dataset.g), nom = (F.get('nom') || '').trim().toUpperCase(), prenom = (F.get('prenom') || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()), cef = (F.get('cef') || '').trim();
     if (!nom || !prenom) return toast('Nom and prénom are required');
@@ -552,6 +588,6 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   DATA = ls.get(LS.data) || { year: '', trainer: {}, groups: [], competences: [], perfectionnement: [], formationsAnnee: [], activites: [] };
   applyTheme(themeNow());
   await refreshOfflineKeys();
-  render(); sync(); scheduleNotifications();
+  render(); sync(); scheduleNotifications(); loadAssets();
   if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);
 })();

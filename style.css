@@ -258,3 +258,18 @@ button.row{width:100%;text-align:left;font-weight:400;font-size:14px}button.row 
 .present{margin:0 0 14px;font-size:16px;padding:15px}
 .viewer.full{padding:0!important}.viewer.full .vbox{max-width:none!important;border-radius:0!important;box-shadow:none}
 .viewer.full .viewer-bar{padding-top:4px;padding-bottom:4px;min-height:0}.viewer.full .viewer-bar button{height:32px}
+.hellobox{display:flex;align-items:center;gap:14px;min-width:0}
+.me-photo{width:64px;height:64px;border-radius:50%;object-fit:cover;flex:none;border:3px solid var(--card);box-shadow:0 4px 14px -6px rgba(16,35,63,.35)}
+.me-photo.ini{display:flex;align-items:center;justify-content:center;background:var(--orangebg);color:var(--orange);font-weight:700;font-size:22px}
+@media (max-width:640px){.me-photo{width:52px;height:52px}h1.hello{font-size:22px}}
+.slot.mine{--c:var(--orange);background:var(--orangebg)}.slot.mine.task{--c:var(--violet)}
+a.free{display:flex;align-items:center;justify-content:center;color:var(--faint);min-height:28px;border:1px dashed var(--line);border-radius:10px;margin-top:4px;font-size:18px}
+a.free:hover{color:var(--teal);border-color:var(--teal2)}
+.me.event{--c:var(--orange)}.me.task{--c:var(--violet)}
+.md{cursor:pointer}
+.pill.gc{color:var(--green);background:var(--greenbg)}
+.btn.ib{width:36px;height:36px;padding:0;justify-content:center;flex:none;align-self:center}
+label.chk2{display:flex;gap:10px;align-items:center;color:var(--ink);margin:14px 0 4px}label.chk2 input{width:auto}
+.fsign{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;margin-top:18px}.fsign .sign{margin:0}
+.fsign .trainer{text-align:center;font-size:13px}.fsign .trainer img{display:block;height:58px;margin:4px auto 0}
+.hacts{display:flex;gap:8px;align-items:center}.phead .hacts+.seg{margin-left:8px}
