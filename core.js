@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.6.0';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -164,7 +164,7 @@ const toB64 = f => f.base64 || btoa(unescape(encodeURIComponent(f.html || '')));
 async function openDoc(id) {
   let f = await idb.get(id);
   if (!f) { if (!navigator.onLine) return toast('Not available offline yet'); toast('Downloading…'); await fetchFile(id); f = await idb.get(id); }
-  if (/html/.test(f.mime || 'text/html') && !f.base64) return showViewer(f.name.replace(/\.html?$/i, ''), URL.createObjectURL(fileBlob(f)));
+  if (/html/.test(f.mime || 'text/html') && !f.base64) { const html = (f.html || '').replace(/<html([^>]*?)>/i, (m, a) => `<html${a.replace(/\sdata-theme="[^"]*"/, '')} data-theme="${isDark() ? 'dark' : 'light'}">`); return showViewer(f.name.replace(/\.html?$/i, ''), URL.createObjectURL(new Blob([html], { type: 'text/html' }))); }
   if (NATIVE && window.HubNative) return window.HubNative.openFile(f.name, f.mime, toB64(f));
   const a = document.createElement('a'); a.href = URL.createObjectURL(fileBlob(f)); a.target = '_blank'; a.rel = 'noopener';
   if (!/pdf|image/.test(f.mime)) a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
@@ -193,14 +193,16 @@ function zoomKeys(e) {
 }
 $('#viewerFrame').addEventListener('load', () => {
   try { const w = $('#viewerFrame').contentWindow; if (!w || w.location.href === 'about:blank') return;
-    w.addEventListener('wheel', zoomWheel, { passive: false }); w.addEventListener('keydown', zoomKeys); setZoom(vZoom); } catch { }
+    w.addEventListener('wheel', zoomWheel, { passive: false }); w.addEventListener('keydown', zoomKeys); setZoom(vZoom); themeFrame(); } catch { }
 });
 $('#viewer').addEventListener('wheel', zoomWheel, { passive: false });
 document.addEventListener('keydown', e => { if (!$('#viewer').hidden && e.key !== 'Escape') zoomKeys(e); });
 $('#vzIn').onclick = () => setZoom(vZoom + 0.1); $('#vzOut').onclick = () => setZoom(vZoom - 0.1); $('#vzPct').onclick = () => setZoom(1);
+/* lessons and course maps follow the app's day/night mode (they style :root[data-theme]) */
+function themeFrame() { const vb = $('#viewerTheme'); if (vb) vb.innerHTML = ic(isDark() ? 'sun' : 'moon'); try { const d = $('#viewerFrame').contentDocument; if (d && d.documentElement) d.documentElement.dataset.theme = isDark() ? 'dark' : 'light'; } catch { } }
 function showViewer(title, src) { $('#viewerTitle').textContent = title; $('#vzPct').textContent = Math.round(vZoom * 100) + '%'; $('#viewerFrame').src = src; $('#viewer').hidden = false; document.body.style.overflow = 'hidden'; }
 function closeViewer() { if ($('#viewer').hidden) return false; const fr = $('#viewerFrame'); if (fr.src.startsWith('blob:')) URL.revokeObjectURL(fr.src); fr.src = 'about:blank'; $('#viewer').hidden = true; $('#viewer').classList.remove('full'); $('#viewerFull').innerHTML = ic('maximize'); document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); return true; }
-$('#viewerClose').onclick = closeViewer;
+$('#viewerClose').onclick = closeViewer; $('#viewerTheme').onclick = () => { toggleTheme(); if (typeof render === 'function') render(); };
 /* full display = the lesson fills the whole window (no browser Fullscreen API: it blocks touchpad pinch-zoom).
    On the laptop, F11 makes the window itself full screen and pinch keeps working. */
 $('#viewerFull').onclick = () => { const v = $('#viewer'), on = v.classList.toggle('full'); $('#viewerFull').innerHTML = ic(on ? 'minimize' : 'maximize'); if (on && !NATIVE && !ls.get('hub.f11tip')) { ls.set('hub.f11tip', 1); toast('Tip: press F11 to hide the window bar too'); } };
@@ -223,6 +225,7 @@ function applyTheme(t) {
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = isDark() ? '#0C1522' : '#EEF4F7';
   const b = $('#themeBtn'); if (b) b.innerHTML = `${ic(isDark() ? 'sun' : 'moon')}<span>${isDark() ? 'Day mode' : 'Night mode'}</span>`;
   if (window.HubNative && window.HubNative.statusBar) window.HubNative.statusBar(isDark());
+  if (typeof themeFrame === 'function') themeFrame();
 }
 function toggleTheme() { applyTheme(isDark() ? 'light' : 'dark'); }
 $('#themeBtn').onclick = toggleTheme;

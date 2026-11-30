@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1F7A80">
+<title>My English class</title>
+<link rel="icon" href="icons/icon-192.png">
+<script>try{var t=localStorage.getItem("st.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+:root{--bg:#EEF4F7;--card:#fff;--ink:#14233A;--soft:#4A5B70;--faint:#7B8A9C;--tint:#E3EEF1;--teal:#1F7A80;--teal2:#2A9DA0;--orange:#F08A3E;--green:#1E8A5A;--greenbg:#E0F4EA;--red:#C8453A;--redbg:#FBE7E4;--orangebg:#FFF0E3;--line:#E2EAEE;--shadow:0 1px 2px rgba(20,35,58,.06),0 6px 20px rgba(20,35,58,.06)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0C1522;--card:#14202F;--ink:#E7EEF5;--soft:#B3C1D1;--faint:#8193A7;--tint:#1C2B3D;--teal:#3BB3B6;--teal2:#57C9CB;--greenbg:#16342A;--green:#5BD39A;--redbg:#3A1F1E;--red:#F08A7E;--orangebg:#3A2A1A;--line:#23344A;--shadow:none}}
+:root[data-theme=dark]{--bg:#0C1522;--card:#14202F;--ink:#E7EEF5;--soft:#B3C1D1;--faint:#8193A7;--tint:#1C2B3D;--teal:#3BB3B6;--teal2:#57C9CB;--greenbg:#16342A;--green:#5BD39A;--redbg:#3A1F1E;--red:#F08A7E;--orangebg:#3A2A1A;--line:#23344A;--shadow:none}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:18px 16px 90px}
+h1{font-size:24px;margin:4px 0 2px}h2{font-size:18px;margin:22px 0 8px}h3{margin:0 0 6px;font-size:16px}
+.sub{color:var(--faint);font-size:13px}.card{background:var(--card);border-radius:18px;padding:16px;box-shadow:var(--shadow);margin:10px 0}
+.top{display:flex;align-items:center;gap:12px}.top .grow{flex:1}.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700;background:var(--tint);color:var(--soft)}
+.badge.ok{background:var(--greenbg);color:var(--green)}.badge.bad{background:var(--redbg);color:var(--red)}.badge.warn{background:var(--orangebg);color:var(--orange)}
+button,.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:10px 14px;background:var(--tint);color:var(--ink);cursor:pointer}
+button.primary{background:var(--teal);color:#fff}input{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-transform:uppercase;letter-spacing:2px;text-align:center;font-size:22px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+.tabs button{background:none;flex:1;max-width:160px;color:var(--faint)}.tabs button.on{color:var(--teal);background:var(--tint)}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}.row .n{width:36px;height:36px;border-radius:10px;background:var(--tint);display:grid;place-items:center;font-weight:700;color:var(--teal);flex:none}.row .t{flex:1}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpi{background:var(--card);border-radius:16px;padding:12px;box-shadow:var(--shadow)}.kpi b{display:block;font-size:22px}.kpi span{font-size:12px;color:var(--faint)}
+.voc{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.flip{background:var(--tint);border-radius:14px;padding:12px;cursor:pointer;min-height:84px}.flip .fr{display:none;color:var(--soft);font-size:14px}.flip.on .fr{display:block}.flip b{color:var(--teal)}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;background:var(--tint)}.opt.ok{background:var(--greenbg);color:var(--green)}.opt.no{background:var(--redbg);color:var(--red)}
+.q{font-size:18px;font-weight:600;margin:6px 0 10px}.why{font-size:14px;color:var(--soft);margin-top:8px}
+.center{text-align:center}.err{color:var(--red)}ol{margin:6px 0 0 20px;padding:0}
+.lessonhead{cursor:pointer}.lessonbody{display:none;margin-top:8px}.open .lessonbody{display:block}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav class="tabs" id="tabs" hidden></nav>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }, del: k => localStorage.removeItem(k) };
+const fmt = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+const BADGE = { speaker: 'Active speaker', team: 'Team player', idea: 'Great idea', helper: 'Helped a peer', effort: 'Great effort' };
+/* link from the teacher: student.html#a=<script url>[&c=<code>] */
+const H = new URLSearchParams(location.hash.slice(1));
+if (H.get('a')) LS.set('st.api', H.get('a')); if (H.get('c')) LS.set('st.code', H.get('c').toUpperCase());
+if (H.get('a') || H.get('c')) history.replaceState(null, '', location.pathname);
+let D = LS.get('st.data', null), tab = 'home', quiz = null, err = '';
+async function load() {
+  const api = LS.get('st.api'), code = LS.get('st.code'); if (!api || !code) return render();
+  try { const j = await (await fetch(`${api}?action=trainee&code=${encodeURIComponent(code)}`)).json();
+    if (j.error) { err = 'This code is not recognised. Check it with your teacher.'; LS.del('st.code'); D = null; LS.del('st.data'); }
+    else { D = j; LS.set('st.data', j); err = ''; }
+  } catch { err = D ? '' : 'No connection. Try again when you are online.'; }
+  render();
+}
+function login() {
+  const api = LS.get('st.api');
+  if (!api) return `<div class="card center"><h1>My English class</h1><p>Open the link your teacher shared (class WhatsApp group). It connects this page to your class.</p></div>`;
+  return `<div class="card center"><h1>My English class</h1><p class="sub">Type the personal code on the slip your teacher gave you.</p><form id="cf"><input id="code" maxlength="10" autocomplete="off" placeholder="CODE" required><p class="err">${esc(err)}</p><button class="primary" style="width:100%">Open my page</button></form></div>`;
+}
+function vHome() {
+  const next = D.sessions.find(s => !s.done), att = D.held ? Math.round((D.held - D.absences) / D.held * 100) : null;
+  const tests = D.tests.map(t => `<div class="row"><span class="n" style="font-size:12px">${esc(t.type)}</span><span class="t"><b>${esc(t.type)} · ${t.format === 'Oral' ? 'Oral presentation' : 'Written test'}</b><div class="sub">${esc(fmt(t.date))} · covers ${esc(t.covers)}</div>
+    ${t.topic ? `<div style="margin-top:6px"><span class="badge warn">Your topic n° ${t.topic.n}</span> <b>${esc(t.topic.t)}</b>${t.talkMin ? ` <span class="sub">(${t.talkMin} min)</span>` : ''}<ol>${t.topic.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol></div>` : ''}
+    ${t.published && t.mark != null ? `<div style="margin-top:6px"><span class="badge ${t.mark >= t.max / 2 ? 'ok' : 'bad'}">Mark: ${esc(t.mark)} / ${t.max}</span>${t.feedback ? `<div class="why">${esc(t.feedback)}</div>` : ''}</div>` : ''}</span></div>`).join('');
+  return `<div class="top"><div class="grow"><div class="sub">${esc(D.group.etab)} · ${esc(D.group.code)}</div><h1>Hello ${esc(D.trainee.prenom || D.trainee.name)}</h1><div class="sub">${esc(D.group.module || 'English')} · ${esc(D.teacher)}</div></div><button id="theme" aria-label="Day or night">◐</button></div>
+  <div class="kpis" style="margin-top:14px"><div class="kpi"><span>Attendance</span><b>${att == null ? '—' : att + '%'}</b></div><div class="kpi"><span>Absences</span><b>${D.absences}</b></div><div class="kpi"><span>Badges</span><b>${D.badges.length}</b></div></div>
+  ${next ? `<div class="card"><div class="sub">Next session</div><h3>S${next.n} · ${esc(next.title)}</h3><div>${esc(fmt(next.date))}${D.group.time ? ' · ' + esc(D.group.time) : ''}${D.group.room ? ' · room ' + esc(D.group.room) : ''}</div>${next.objective ? `<div class="sub" style="margin-top:4px">${esc(next.objective)}</div>` : ''}</div>` : ''}
+  <h2>Tests</h2><div class="card">${tests || '<p class="sub">No test yet.</p>'}</div>
+  ${D.badges.length ? `<h2>My badges</h2><div class="card">${D.badges.map(b => `<span class="badge ok" style="margin:3px">${esc(BADGE[b] || b)}</span>`).join('')}</div>` : ''}
+  <p class="sub center">Updated ${D.updated ? new Date(D.updated).toLocaleString('en-GB') : ''} · <a href="#" id="out">Log out</a></p>`;
+}
+function vLessons() {
+  const done = D.sessions.filter(s => s.recap);
+  return `<h1>My lessons</h1><p class="sub">Words, grammar and homework of each session. Tap a word to see the French.</p>${done.slice().reverse().map((s, i) => `<div class="card ${i === 0 ? 'open' : ''}"><div class="lessonhead" data-open><div class="sub">S${s.n} · ${esc(fmt(s.date))}${s.absent ? ' · <span class="badge bad">absent</span>' : ''}</div><h3>${esc(s.title)}</h3></div><div class="lessonbody">
+    ${s.recap.grammar ? `<p><b>Grammar:</b> ${esc(s.recap.grammar)}</p>` : ''}${s.recap.reading ? `<p><b>Reading:</b> ${esc(s.recap.reading)}</p>` : ''}
+    ${s.recap.homework ? `<p><b>Homework:</b> ${esc(s.recap.homework)}</p>` : ''}
+    <div class="voc">${(s.recap.vocab || []).map(v => `<div class="flip" data-flip><b>${esc(v.term)}</b><div class="fr">${esc(v.fr)}${v.ex ? `<div class="sub" style="margin-top:4px">${esc(v.ex)}</div>` : ''}</div></div>`).join('')}</div></div></div>`).join('') || '<div class="card sub">Your lessons appear here after each session.</div>'}`;
+}
+function newQuiz(n) { const pool = D.sessions.filter(s => s.done && (n === 'all' || s.n === +n)).flatMap(s => s.practice.map(q => ({ ...q, s: s.n }))); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } quiz = { list: pool.slice(0, 10), i: 0, score: 0, ans: null, from: n }; }
+function vPractice() {
+  const done = D.sessions.filter(s => s.done && s.practice.length);
+  if (!done.length) return `<h1>Practice</h1><div class="card sub">Practice questions appear after your first session.</div>`;
+  if (!quiz) return `<h1>Practice</h1><p class="sub">10 questions on vocabulary, grammar and useful phrases. As many times as you like.</p><div class="card"><button class="primary" data-q="all" style="width:100%;margin-bottom:8px">All my sessions</button>${done.map(s => `<button data-q="${s.n}" style="width:100%;margin:4px 0;text-align:left">S${s.n} · ${esc(s.title)}</button>`).join('')}</div>`;
+  if (quiz.i >= quiz.list.length) return `<h1>Practice</h1><div class="card center"><div class="sub">Your score</div><div style="font-size:48px;font-weight:800;color:var(--teal)">${quiz.score}/${quiz.list.length}</div><p>${quiz.score >= 8 ? 'Excellent!' : quiz.score >= 5 ? 'Good work — try again to beat it.' : 'Keep practising: look at the lesson words again.'}</p><button class="primary" data-q="${quiz.from}">Again</button> <button data-q="menu">Other sessions</button></div>`;
+  const q = quiz.list[quiz.i];
+  return `<h1>Practice</h1><div class="sub">Question ${quiz.i + 1}/${quiz.list.length} · S${q.s} · ${esc(q.k)}</div><div class="card"><div class="q">${esc(q.q)}</div>${q.o.map((o, i) => `<button class="opt ${quiz.ans != null ? (i === q.c ? 'ok' : i === quiz.ans ? 'no' : '') : ''}" data-a="${i}" ${quiz.ans != null ? 'disabled' : ''}>${'ABC'[i]}. ${esc(o)}</button>`).join('')}
+    ${quiz.ans != null ? `${q.why ? `<div class="why">${esc(q.why)}</div>` : ''}<button class="primary" data-next style="margin-top:10px;width:100%">${quiz.i + 1 < quiz.list.length ? 'Next' : 'See my score'}</button>` : ''}</div>`;
+}
+function render() {
+  const app = $('#app'), tabs = $('#tabs');
+  if (!D) { app.innerHTML = login(); tabs.hidden = true; } else {
+    document.documentElement.style.setProperty('--teal', D.group.color || '#1F7A80');
+    app.innerHTML = tab === 'lessons' ? vLessons() : tab === 'practice' ? vPractice() : vHome();
+    tabs.hidden = false; tabs.innerHTML = [['home', 'My class'], ['lessons', 'Lessons'], ['practice', 'Practice']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
+  }
+}
+document.addEventListener('submit', e => { if (e.target.id === 'cf') { e.preventDefault(); LS.set('st.code', $('#code').value.trim().toUpperCase()); err = ''; $('#app').innerHTML = '<div class="card center">Loading…</div>'; load(); } });
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,a,[data-flip],[data-open]'); if (!t) return;
+  if (t.dataset.tab) { tab = t.dataset.tab; scrollTo(0, 0); return render(); }
+  if (t.id === 'out') { e.preventDefault(); LS.del('st.code'); LS.del('st.data'); D = null; return render(); }
+  if (t.id === 'theme') { const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = dark ? 'light' : 'dark'; LS.set('st.theme', document.documentElement.dataset.theme); return; }
+  if ('flip' in t.dataset) return t.classList.toggle('on');
+  if ('open' in t.dataset) return t.parentElement.classList.toggle('open');
+  if (t.dataset.q) { if (t.dataset.q === 'menu') quiz = null; else newQuiz(t.dataset.q); return render(); }
+  if (t.dataset.a != null && quiz && quiz.ans == null) { quiz.ans = +t.dataset.a; if (quiz.ans === quiz.list[quiz.i].c) quiz.score++; return render(); }
+  if ('next' in t.dataset) { quiz.i++; quiz.ans = null; return render(); }
+});
+render(); load();
+</script>
+</body>
+</html>
