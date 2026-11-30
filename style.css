@@ -312,3 +312,9 @@ button.primary.small{padding:6px 12px;font-size:13px}
 button.rec{background:var(--red)!important;color:#fff!important;animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.7}}
 #dictText{margin-top:10px}.alertcard{border-left:4px solid var(--orange)}
 .page .title{font-size:22px;font-weight:800;margin:8px 0 2px}
+/* 2.6.1 · deck navigation in the viewer bar */
+.vnav{display:flex;align-items:center;gap:6px;margin-left:auto}
+.viewer-bar .vnav button{width:auto;padding:0 14px;font-weight:700;font-size:14px}
+.viewer-bar #vNext{background:rgba(255,255,255,.32)}
+#vCount{color:#fff;font-size:13px;font-weight:600;white-space:nowrap;min-width:64px;text-align:center;opacity:.9}
+@media (max-width:700px){#vCount{display:none}.viewer-bar .vnav button{padding:0 10px}#viewerTitle{display:none}}

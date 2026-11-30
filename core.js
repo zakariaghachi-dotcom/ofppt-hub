@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '2.6.0';
+const APP_VERSION = '2.6.1';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -193,14 +193,27 @@ function zoomKeys(e) {
 }
 $('#viewerFrame').addEventListener('load', () => {
   try { const w = $('#viewerFrame').contentWindow; if (!w || w.location.href === 'about:blank') return;
-    w.addEventListener('wheel', zoomWheel, { passive: false }); w.addEventListener('keydown', zoomKeys); setZoom(vZoom); themeFrame(); } catch { }
+    w.addEventListener('wheel', zoomWheel, { passive: false }); w.addEventListener('keydown', zoomKeys); setZoom(vZoom); themeFrame(); deckNav(); } catch { }
 });
 $('#viewer').addEventListener('wheel', zoomWheel, { passive: false });
-document.addEventListener('keydown', e => { if (!$('#viewer').hidden && e.key !== 'Escape') zoomKeys(e); });
+document.addEventListener('keydown', e => { if ($('#viewer').hidden) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') { if (deckGo(1)) e.preventDefault(); return; } if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (deckGo(-1)) e.preventDefault(); return; } if (e.key !== 'Escape') zoomKeys(e); });
+$('#vPrev').onclick = () => deckGo(-1); $('#vNext').onclick = () => deckGo(1);
 $('#vzIn').onclick = () => setZoom(vZoom + 0.1); $('#vzOut').onclick = () => setZoom(vZoom - 0.1); $('#vzPct').onclick = () => setZoom(1);
 /* lessons and course maps follow the app's day/night mode (they style :root[data-theme]) */
 function themeFrame() { const vb = $('#viewerTheme'); if (vb) vb.innerHTML = ic(isDark() ? 'sun' : 'moon'); try { const d = $('#viewerFrame').contentDocument; if (d && d.documentElement) d.documentElement.dataset.theme = isDark() ? 'dark' : 'light'; } catch { } }
-function showViewer(title, src) { $('#viewerTitle').textContent = title; $('#vzPct').textContent = Math.round(vZoom * 100) + '%'; $('#viewerFrame').src = src; $('#viewer').hidden = false; document.body.style.overflow = 'hidden'; }
+/* lesson decks: Prev / slide counter / Next live in the viewer's top bar (the deck's own footer is hidden) */
+function deckDoc() { try { const d = $('#viewerFrame').contentDocument; return d && d.getElementById('nextBtn') && d.getElementById('prevBtn') ? d : null; } catch { return null; } }
+function deckCount() { const d = deckDoc(); if (!d) return; const n = d.getElementById('slideNum'), t = d.getElementById('slideTotal'), p = d.getElementById('slidePart');
+  $('#vCount').textContent = n && t ? `${p ? p.textContent + ' · ' : ''}${n.textContent} / ${t.textContent}` : ''; }
+function deckNav() {
+  const d = deckDoc(); $('#vNav').hidden = !d; if (!d) return;
+  const f = d.querySelector('.deck-footer'); if (f) f.style.display = 'none';
+  const st = d.createElement('style'); st.textContent = '.deck-footer{display:none!important}'; d.head.appendChild(st);
+  const n = d.getElementById('slideNum'); if (n) new MutationObserver(deckCount).observe(n.parentNode, { childList: true, subtree: true, characterData: true });
+  deckCount();
+}
+function deckGo(dir) { const d = deckDoc(); if (!d) return false; d.getElementById(dir > 0 ? 'nextBtn' : 'prevBtn').click(); setTimeout(deckCount, 50); return true; }
+function showViewer(title, src) { $('#vNav').hidden = true; $('#viewerTitle').textContent = title; $('#vzPct').textContent = Math.round(vZoom * 100) + '%'; $('#viewerFrame').src = src; $('#viewer').hidden = false; document.body.style.overflow = 'hidden'; }
 function closeViewer() { if ($('#viewer').hidden) return false; const fr = $('#viewerFrame'); if (fr.src.startsWith('blob:')) URL.revokeObjectURL(fr.src); fr.src = 'about:blank'; $('#viewer').hidden = true; $('#viewer').classList.remove('full'); $('#viewerFull').innerHTML = ic('maximize'); document.body.style.overflow = ''; if (document.fullscreenElement) document.exitFullscreen().catch(() => { }); return true; }
 $('#viewerClose').onclick = closeViewer; $('#viewerTheme').onclick = () => { toggleTheme(); if (typeof render === 'function') render(); };
 /* full display = the lesson fills the whole window (no browser Fullscreen API: it blocks touchpad pinch-zoom).
