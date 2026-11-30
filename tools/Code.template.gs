@@ -1,5 +1,6 @@
 /**
- * OFPPT Hub — Drive sync script v2 (Zakaria GHACHI).
+ * OFPPT Hub — Drive sync script v3 (Zakaria GHACHI).
+ * - v3: picks up the lesson pictures made by Gemini (links or images in the doc "OFPPT – Picture requests") and saves them in My uploads
  * - serves hub.json to the apps and applies their changes (ops)
  * - applies Claude's updates dropped in "outbox (Claude → app)" automatically
  * - stores what the apps send to Claude in "inbox (app → Claude)"
@@ -12,9 +13,10 @@ const IDS = {
   hub: '18lydlrYIKdZS08izvCaXAE47dL-wU1jl', data: '1G6O-lmtPqeIt5fIPvxyrkvFQmflcqDFo',
   outbox: '1801IA2k7tWSoqqqPm3Z6bVo6Dbrt4NrQ', inbox: '1YTkvtPBEGJSVnEtKnRpLS3B6c6Xll8tU',
   documents: '1k3mM5wKdNnMLzBUKdncY-drLiaDNzC76', lessons: '1isXTpuhnbhwDRdRVfSGBzKD3_R4w7jsY',
-  backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V'
+  backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V', uploads: '13cGRuR7CbKAoPzZJlTuNCPn8fY4xFvkS',
+  picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU'
 };
-const SCRIPT_VERSION = 2;
+const SCRIPT_VERSION = 3;
 
 __OPS__
 
@@ -41,6 +43,7 @@ function withLock_(fn) { const l = LockService.getScriptLock(); l.waitLock(25000
 
 /* Claude → app: every JSON file in the outbox is {ops:[...], note:"..."}; applied in name order, then trashed. */
 function applyOutbox_() {
+  try { const c = CacheService.getScriptCache(); if (!c.get('pics')) { c.put('pics', '1', 600); picturesFromDoc_(); } } catch (e) { console.warn(e); }
   const folder = DriveApp.getFolderById(IDS.outbox), files = []; const it = folder.getFiles();
   while (it.hasNext()) files.push(it.next());
   if (!files.length) return 0;
@@ -122,3 +125,51 @@ function ensureTrigger_() {
   try { ScriptApp.newTrigger('applyOutbox_').timeBased().everyMinutes(15).create(); props.setProperty('trigger', '1'); } catch (e) { }
 }
 function test() { Logger.log('Groupes : ' + read_().groups.length + ' · outbox appliqués : ' + applyOutbox_()); }
+
+/* v3 — pictures from Gemini.
+   In the Google Doc "OFPPT – Picture requests" each request has "File name: …" and "Status: …".
+   Under a request Gemini writes a link to the picture ("Link: https://…") or pastes the picture itself.
+   This saves it in My uploads as "<File name>.png/.jpg" and sets the status to SAVED. Claude does the rest. */
+function picturesFromDoc_() {
+  const body = DocumentApp.openById(IDS.picDoc).getBody(), folder = DriveApp.getFolderById(IDS.uploads), E = DocumentApp.ElementType;
+  const blocks = []; let cur = null;
+  const scan = el => { // collect text, links and inline images of one element
+    let text = ''; const imgs = [], links = [];
+    try { if (el.editAsText) { const tx = el.editAsText(); text = tx.getText(); for (let i = 0; i < text.length; i++) { const u = tx.getLinkUrl(i); if (u && links.indexOf(u) < 0) links.push(u); } } } catch (e) { }
+    try { if (el.getNumChildren) for (let j = 0; j < el.getNumChildren(); j++) { const c = el.getChild(j); if (c.getType() === E.INLINE_IMAGE) imgs.push(c.asInlineImage().getBlob()); } } catch (e) { }
+    if (el.getType() === E.INLINE_IMAGE) imgs.push(el.asInlineImage().getBlob());
+    (text.match(/https?:\/\/[^\s)>\]]+/g) || []).forEach(u => { if (links.indexOf(u) < 0) links.push(u); });
+    return { text: text, imgs: imgs, links: links };
+  };
+  for (let i = 0; i < body.getNumChildren(); i++) {
+    const el = body.getChild(i), s = scan(el), t = s.text.trim();
+    if (/^REQUEST\b/i.test(t)) { cur = { name: '', status: '', statusEl: null, imgs: [], links: [] }; blocks.push(cur); }
+    if (!cur) continue;
+    let m;
+    if ((m = t.match(/^File name:\s*(.+)$/i))) cur.name = m[1].trim();
+    if ((m = t.match(/^Status:\s*([A-Za-z]+)/i))) { cur.status = m[1].toUpperCase(); cur.statusEl = el; }
+    if (!/^(Prompt|For):/i.test(t)) { cur.imgs = cur.imgs.concat(s.imgs); cur.links = cur.links.concat(s.links); }
+  }
+  let saved = 0;
+  for (const b of blocks) {
+    if (!b.name || b.status === 'SAVED' || b.status === 'PENDING' && !b.imgs.length && !b.links.length) continue;
+    let blob = b.imgs[0] || null;
+    for (let k = 0; !blob && k < b.links.length; k++) blob = fetchImage_(b.links[k]);
+    if (!blob) continue;
+    const ext = /png/i.test(blob.getContentType()) ? 'png' : /webp/i.test(blob.getContentType()) ? 'webp' : 'jpg', name = b.name + '.' + ext;
+    if (!folder.getFilesByName(name).hasNext()) { folder.createFile(blob.setName(name)); saved++; }
+    if (b.statusEl) b.statusEl.editAsText().replaceText('Status:\\s*[A-Za-z]+', 'Status: SAVED');
+  }
+  return saved;
+}
+function fetchImage_(url) {
+  try {
+    const d = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=download&)?id=)([\w-]+)/);
+    if (d) { const b = DriveApp.getFileById(d[1]).getBlob(); return /^image\//.test(b.getContentType()) ? b : null; }
+    let r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+    if (r.getResponseCode() !== 200) r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
+    const ct = String(r.getHeaders()['Content-Type'] || r.getHeaders()['content-type'] || '');
+    return r.getResponseCode() === 200 && /^image\//.test(ct) ? r.getBlob() : null;
+  } catch (e) { return null; }
+}
+function testPictures() { Logger.log('Pictures saved in My uploads: ' + picturesFromDoc_()); }
