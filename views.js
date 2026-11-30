@@ -13,7 +13,24 @@ function navTrack(h) {
 }
 function goReplace(h) { if (location.hash === h) return render(); NAV.replace = true; location.replace(h); }
 const canGoBack = () => NAV.stack.length > 1;
-const back = (href, label) => { const prev = NAV.stack[NAV.stack.length - 2], lbl = canGoBack() && prev !== href ? 'Back' : label; return `<a class="back" href="${href}" data-act="goback" data-fb="${href}">${ic('chevron-left')}${esc(lbl)}</a>`; };
+/* moving inside the same screen (another trainee, tab or group in Grading, Tests, Lessons…) replaces the page in history,
+   so Back returns to the screen you came from */
+const SAME_SCREEN = /^#\/(grading|tests|lessons|messages|insights|trainees|report\/week|exam\/[^/]+\/[^/]+)(?=\/|$)/;
+const screenKey = h => { const m = String(h || '').match(SAME_SCREEN); return m ? m[1].replace(/\/.*$/, '') + (m[1].startsWith('exam') ? m[1] : '') : null; };
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#/"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || a.dataset.act === 'goback' || a.closest('#nav,#bnav')) return;
+  const k = screenKey(a.getAttribute('href')); if (k && k === screenKey(location.hash)) { e.preventDefault(); goReplace(a.getAttribute('href')); }
+}, true);
+function navLabel(h) {
+  let m; if (!h || h === '#/') return 'Dashboard';
+  if ((m = h.match(/^#\/group\/([^/]+)\/s\/(\d+)/))) return `${(groupById(m[1]) || {}).code || ''} S${m[2]}`;
+  if ((m = h.match(/^#\/group\/([^/]+)\/t\//))) return 'Trainee';
+  if ((m = h.match(/^#\/group\/([^/]+)\/students/))) return 'Trainees';
+  if ((m = h.match(/^#\/group\/([^/]+)/))) return (groupById(m[1]) || {}).code || 'Group';
+  if ((m = h.match(/^#\/class\/([^/]+)\/(\d+)/))) return 'Live class';
+  const app = APPS.find(x => x[1] !== '#/' && h.startsWith(x[1])); return app ? app[3] : 'Back';
+}
+const back = (href, label) => { const prev = NAV.stack[NAV.stack.length - 2], lbl = canGoBack() && prev !== href ? navLabel(prev) : label; return `<a class="back" href="${href}" data-act="goback" data-fb="${href}">${ic('chevron-left')}${esc(lbl)}</a>`; };
 const head = (sub, title, right = '') => `<div class="phead"><div>${sub ? `<div class="sub">${sub}</div>` : ''}<h1>${title}</h1></div>${right}</div>`;
 const card = (title, body, extra = '', cls = '') => `<section class="card ${cls}">${title ? `<div class="ctitle"><h3>${title}</h3>${extra}</div>` : ''}${body}</section>`;
 const avatar = (s, cls = '') => `<span class="av ${cls}" style="--h:${hue(s.id || s.name)}">${initials(s)}</span>`;
@@ -487,7 +504,7 @@ function render() {
   else { for (const [re, fn] of R) { if ((m = h.match(re))) { html = fn(m); break; } }
     if (!html) { html = vHome(); cur = 'home'; } }
   app.innerHTML = html;
-  if (cur !== 'home' && canGoBack() && !app.querySelector('.back') && !/^#\/(more)?$/.test(h)) app.insertAdjacentHTML('afterbegin', back(NAV.stack[NAV.stack.length - 2] || '#/', 'Back'));
+  if (cur !== 'home' && canGoBack() && !app.querySelector('.back') && !/^#\/(more)?$/.test(h)) app.insertAdjacentHTML('afterbegin', back(NAV.stack[NAV.stack.length - 2] || '#/', navLabel(NAV.stack[NAV.stack.length - 2])));
   if (/\/students\/new$/.test(h)) { const i = $('.addcard input[name=nom]'); if (i) { i.closest('.card').scrollIntoView({ block: 'start' }); i.focus(); } }
   $('#nav').innerHTML = APPS.map(([k, hr, i, l]) => `<a href="${hr}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l}</span></a>`).join('');
   const mobileCur = ['home', 'planner', 'class'].includes(cur) ? cur : 'more';
