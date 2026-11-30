@@ -1,5 +1,5 @@
 /* the trainer's own signature (private image from Drive › assets) on every signed French page */
-function trainerSign() { const t = DATA.trainer || {}; return `<div class="trainer">Le formateur : <b>${esc(t.nom || '')}</b>${ASSET.signature ? `<img src="${ASSET.signature}" alt="Signature">` : '<br><br>______________________'}</div>`; }
+function trainerSign() { const t = DATA.trainer || {}; return `<div class="trainer">Le formateur : <b>${esc(t.nom || '')}</b>${(ASSET.signature || ls.get('hub.sig')) ? `<img src="${ASSET.signature || ls.get('hub.sig')}" alt="Signature">` : '<br><br>______________________'}</div>`; }
 /* French documents for the DP: fiche de préparation table + classeur pédagogique */
 function prepTable(s) {
   const p = s.prep; if (!p) return '<p class="muted">Fiche de préparation à venir.</p>';
