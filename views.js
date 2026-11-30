@@ -2,7 +2,18 @@
 'use strict';
 /* ---------- helpers ---------- */
 const tag = g => g ? `<span class="tag" style="--c:${esc(g.color || '#1F7A80')}">${esc(g.code)}</span>` : '';
-const back = (href, label) => `<a class="back" href="${href}">${ic('chevron-left')}${esc(label)}</a>`;
+/* in-app navigation history: back buttons return to the page you came from (fallback = parent page) */
+const NAV = { stack: (() => { try { return JSON.parse(sessionStorage.getItem('hub.nav') || '[]'); } catch { return []; } })(), scroll: {}, back: false, replace: false, last: '' };
+function navTrack(h) {
+  const s = NAV.stack; NAV.back = false;
+  if (NAV.replace) { NAV.replace = false; if (s.length) s[s.length - 1] = h; else s.push(h); }
+  else if (s.length > 1 && s[s.length - 2] === h) { s.pop(); NAV.back = true; }
+  else if (s[s.length - 1] !== h) { s.push(h); if (s.length > 80) s.shift(); }
+  try { sessionStorage.setItem('hub.nav', JSON.stringify(s)); } catch { }
+}
+function goReplace(h) { if (location.hash === h) return render(); NAV.replace = true; location.replace(h); }
+const canGoBack = () => NAV.stack.length > 1;
+const back = (href, label) => { const prev = NAV.stack[NAV.stack.length - 2], lbl = canGoBack() && prev !== href ? 'Back' : label; return `<a class="back" href="${href}" data-act="goback" data-fb="${href}">${ic('chevron-left')}${esc(lbl)}</a>`; };
 const head = (sub, title, right = '') => `<div class="phead"><div>${sub ? `<div class="sub">${sub}</div>` : ''}<h1>${title}</h1></div>${right}</div>`;
 const card = (title, body, extra = '', cls = '') => `<section class="card ${cls}">${title ? `<div class="ctitle"><h3>${title}</h3>${extra}</div>` : ''}${body}</section>`;
 const avatar = (s, cls = '') => `<span class="av ${cls}" style="--h:${hue(s.id || s.name)}">${initials(s)}</span>`;
@@ -476,6 +487,7 @@ function render() {
   else { for (const [re, fn] of R) { if ((m = h.match(re))) { html = fn(m); break; } }
     if (!html) { html = vHome(); cur = 'home'; } }
   app.innerHTML = html;
+  if (cur !== 'home' && canGoBack() && !app.querySelector('.back') && !/^#\/(more)?$/.test(h)) app.insertAdjacentHTML('afterbegin', back(NAV.stack[NAV.stack.length - 2] || '#/', 'Back'));
   if (/\/students\/new$/.test(h)) { const i = $('.addcard input[name=nom]'); if (i) { i.closest('.card').scrollIntoView({ block: 'start' }); i.focus(); } }
   $('#nav').innerHTML = APPS.map(([k, hr, i, l]) => `<a href="${hr}" class="${cur === k ? 'on' : ''}">${ic(i)}<span>${l}</span></a>`).join('');
   const mobileCur = ['home', 'planner', 'class'].includes(cur) ? cur : 'more';
@@ -503,6 +515,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, m = location.hash.match(/^#\/group\/([^/]+)\/s\/(\d+)/), lm = location.hash.match(/^#\/class\/([^/]+)\/(\d+)/);
   try {
+    if (act === 'goback') { e.preventDefault(); if (canGoBack()) history.back(); else goReplace(b.dataset.fb || '#/'); return; }
     if (act === 'theme') { applyTheme(b.dataset.v || (isDark() ? 'light' : 'dark')); return render(); }
     if (act === 'lesson') { const g = groupById(b.dataset.g), s = g && g.sessions.find(x => x.n === +b.dataset.n); return s && openLesson(g, s); }
     if (act === 'relink') { ls.del(LS.api); ls.del(LS.key); return render(); }
@@ -516,7 +529,7 @@ document.addEventListener('click', async e => {
     if (act === 'tick') { if (b.dataset.id) { const x = (DATA.todos || []).find(y => y.id === b.dataset.id); queue({ type: 'merge', path: ['todos', { id: b.dataset.id }], value: { done: !(x && x.done), status: x && x.done ? 'todo' : 'done', doneAt: new Date().toISOString() } }); return; } const dm = doneMap(); dm[b.dataset.k] = dm[b.dataset.k] === true ? 'todo' : true; ls.set(LS.todoDone, dm); return render(); }
     if (act === 'autoles') { const g = groupById(b.dataset.g); queue({ type: 'set', path: ['groups', { id: g.id }, 'autoLessons'], value: !g.autoLessons }); return toast(g.autoLessons ? 'Automatic lessons turned off' : 'Lessons will be built every Saturday'); }
     if (act === 'dayadd') { location.hash = '#/add/event/' + b.dataset.d; return; }
-    if (act === 'idel') { if (!confirm('Delete this ' + b.dataset.type + '? It is also removed from your Google Calendar at the next check.')) return; queue({ type: 'remove', path: [b.dataset.type === 'task' ? 'todos' : 'events'], match: { id: b.dataset.id } }); toast('Deleted'); location.hash = b.dataset.type === 'task' ? '#/todo' : '#/calendar'; return; }
+    if (act === 'idel') { if (!confirm('Delete this ' + b.dataset.type + '? It is also removed from your Google Calendar at the next check.')) return; queue({ type: 'remove', path: [b.dataset.type === 'task' ? 'todos' : 'events'], match: { id: b.dataset.id } }); toast('Deleted'); goReplace(b.dataset.type === 'task' ? '#/todo' : '#/calendar'); return; }
     if (act === 'brief') { const bd = briefDone(); bd[b.dataset.k] = !bd[b.dataset.k]; ls.set('hub.brief', bd); return render(); }
     if (act === 'wk') { plannerOffset = +b.dataset.v === 0 ? 0 : plannerOffset + +b.dataset.v; return render(); }
     if (act === 'cal') { calOffset = +b.dataset.v === 0 ? 0 : calOffset + +b.dataset.v; return render(); }
@@ -540,7 +553,7 @@ document.addEventListener('click', async e => {
       else if (act === 'lpairs') { const n = L.size || 2, ids = shuffle(roster(g).filter(x => !L.absents.includes(x.id)).map(x => x.id)), gr = []; for (let i = 0; i < ids.length; i += n) gr.push(ids.slice(i, i + n)); if (gr.length > 1 && gr.at(-1).length < Math.ceil(n / 2)) gr.pop().forEach((id, i) => gr[i % gr.length].push(id)); L.pairs = gr; }
       else if (act === 'att') { const id = b.dataset.id, v = b.dataset.v; L.absents = L.absents.filter(x => x !== id); L.lates = L.lates.filter(x => x !== id); if (v === 'a') L.absents.push(id); if (v === 'l') L.lates.push(id); }
       else if (act === 'lbadge') { const choice = prompt('Badge: 1 Active speaker · 2 Team player · 3 Great idea · 4 Helped a peer · 5 Great effort', '1'); const k = Object.keys(BADGES)[(+choice || 0) - 1]; if (k) { const list = ((g.badges || {})[b.dataset.s] || []).concat([{ b: k, d: today() }]); queue({ type: 'set', path: ['groups', { id: g.id }, 'badges', b.dataset.s], value: list }); toast(BADGES[k][1]); } return; }
-      else if (act === 'lend') { queue({ type: 'sessionDone', group: g.id, n: s.n, date: today(), hours: s.hours, absents: L.absents }); if (L.lates.length) setStudentList(g, s, 'lates', L.lates); ls.del(LS.live); toast(`S${s.n} saved · ${L.absents.length} absent · ${L.lates.length} late`); location.hash = `#/group/${g.id}/s/${s.n}`; return; }
+      else if (act === 'lend') { queue({ type: 'sessionDone', group: g.id, n: s.n, date: today(), hours: s.hours, absents: L.absents }); if (L.lates.length) setStudentList(g, s, 'lates', L.lates); ls.del(LS.live); toast(`S${s.n} saved · ${L.absents.length} absent · ${L.lates.length} late`); goReplace(`#/group/${g.id}/s/${s.n}`); return; }
       ls.set(LS.live, L); render();
     }
   } catch (err) { toast(err.message); }
@@ -548,10 +561,10 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => {
   const t = e.target;
   if (t.name === 'photo' && t.files[0]) t.closest('form').requestSubmit();
-  if (t.dataset.act === 'gsel') location.hash = '#/grading/' + t.value;
+  if (t.dataset.act === 'gsel') goReplace('#/grading/' + t.value);
   if (t.dataset.act === 'getab') queue({ type: 'set', path: ['groups', { id: t.dataset.g }, 'etab'], value: t.value });
   if (t.dataset.act === 'abslimit') { ls.set('hub.abslimit', Math.max(1, +t.value || 3)); render(); }
-  if (t.dataset.act === 'msel') location.hash = '#/messages/' + t.value;
+  if (t.dataset.act === 'msel') goReplace('#/messages/' + t.value);
   if (t.closest('#rubForm') && t.type === 'radio') { const f = t.closest('form'); t.closest('.crit').querySelector('output').textContent = t.value; $('#rubTotal').textContent = RUBRIC.reduce((x, [rk]) => x + (Number((f.querySelector(`[name=${rk}]:checked`) || {}).value) || 0), 0) + '/20'; }
 });
 document.addEventListener('submit', async e => {
@@ -573,7 +586,7 @@ document.addEventListener('submit', async e => {
     const common = { id, manual: true, time: F.get('time') || '', end: F.get('end') || '', group: F.get('group') || '', note: (F.get('note') || '').trim(), gcal: !!F.get('gcal'), updated: new Date().toISOString() };
     const value = type === 'task' ? Object.assign(common, { text: title, due: date, status: F.get('status') || 'todo', done: F.get('status') === 'done' }) : Object.assign(common, { title, date, place: (F.get('place') || '').trim() });
     queue({ type: 'upsert', path: [type === 'task' ? 'todos' : 'events'], match: { id }, value });
-    toast(f.dataset.id ? 'Saved' : (type === 'task' ? 'Task added' : 'Event added')); location.hash = type === 'task' ? '#/todo' : '#/calendar'; return;
+    toast(f.dataset.id ? 'Saved' : (type === 'task' ? 'Task added' : 'Event added')); if (canGoBack()) history.back(); else goReplace(type === 'task' ? '#/todo' : '#/calendar'); return;
   }
   if (f.classList.contains('sform')) {
     const g = groupById(f.dataset.g), nom = (F.get('nom') || '').trim().toUpperCase(), prenom = (F.get('prenom') || '').trim().replace(/\s+/g, ' ').toLowerCase().replace(/(^|[\s-])\S/g, c => c.toUpperCase()), cef = (F.get('cef') || '').trim();
@@ -582,18 +595,21 @@ document.addEventListener('submit', async e => {
     if (cef && roster(g).some(s => s.cef === cef && s.id !== old)) return toast('This CEF is already in the list');
     const id = old || cef || ('t' + Date.now().toString(36));
     queue({ type: 'upsert', path: ['groups', { id: g.id }, 'students'], match: { id }, value: { cef, nom, prenom, name: nom + ' ' + prenom } });
-    toast(old ? 'Trainee updated' : `${nom} ${prenom} added`); location.hash = `#/group/${g.id}/students`; return;
+    toast(old ? 'Trainee updated' : `${nom} ${prenom} added`); goReplace(`#/group/${g.id}/students`); return;
   }
   if (f.id === 'doneForm') { const m = location.hash.match(/^#\/group\/([^/]+)\/s\/(\d+)/); queue({ type: 'sessionDone', group: m[1], n: +m[2], date: F.get('date'), hours: +F.get('hours'), absents: F.getAll('abs'), content: F.get('content') || '' }); return toast('Session saved'); }
   if (f.id === 'reflForm') { const g = groupById(f.dataset.g); queue({ type: 'set', path: ['groups', { id: g.id }, 'sessions', { n: +f.dataset.n }, 'reflection'], value: { worked: F.getAll('worked'), repeat: F.getAll('repeat'), note: F.get('note') || '', at: new Date().toISOString() } }); return toast('Reflection saved'); }
   if (f.id === 'noteForm') { const g = groupById(f.dataset.g); queue({ type: 'set', path: ['groups', { id: g.id }, 'notes', f.dataset.s], value: F.get('note') || '' }); return toast('Note saved'); }
   if (f.id === 'markForm') { const g = groupById(f.dataset.g), v = F.get('v'); queue({ type: 'merge', path: ['groups', { id: g.id }, 'marks', f.dataset.s], value: { [f.dataset.k]: v === '' ? null : Number(v) } }); return toast('Mark saved'); }
   if (f.id === 'rubForm') { const g = groupById(f.dataset.g), r = {}; let tot = 0; for (const [rk] of RUBRIC) { r[rk] = Number(F.get(rk) || 0); tot += r[rk]; } queue({ type: 'merge', path: ['groups', { id: g.id }, 'marks', f.dataset.s], value: { [f.dataset.k]: tot, [f.dataset.k + 'Rubric']: r, [f.dataset.k + 'Feedback']: F.get('fb') || '' } }); toast(`Saved · ${tot}/20`);
-    const g2 = groupById(f.dataset.g), next = (g2.students || []).find(s => ((g2.marks || {})[s.id] || {})[f.dataset.k] == null); if (next) location.hash = location.hash.replace(/\/[^/]+$/, '/' + encodeURIComponent(next.id)); return; }
+    const g2 = groupById(f.dataset.g), next = (g2.students || []).find(s => ((g2.marks || {})[s.id] || {})[f.dataset.k] == null); if (next) goReplace(location.hash.replace(/\/[^/]+$/, '/' + encodeURIComponent(next.id))); return; }
 });
 let toastT; function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3000); }
 $('#syncBtn').onclick = () => sync(true);
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => {
+  NAV.scroll[NAV.last] = window.scrollY; const h = location.hash || '#/'; navTrack(h); NAV.last = h;
+  render(); window.scrollTo(0, NAV.back ? (NAV.scroll[h] || 0) : 0);
+});
 window.hubResume = () => { sync(); flushInbox(); };
 window.addEventListener('online', () => { sync(); flushInbox(); });
 window.addEventListener('offline', syncLabel);
@@ -607,6 +623,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
   DATA = ls.get(LS.data) || { year: '', trainer: {}, groups: [], competences: [], perfectionnement: [], formationsAnnee: [], activites: [] };
   applyTheme(themeNow());
   await refreshOfflineKeys();
+  { const h = location.hash || '#/'; navTrack(h); NAV.last = h; }
   render(); sync(); scheduleNotifications(); loadAssets();
   if (!NATIVE && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.warn);
 })();
