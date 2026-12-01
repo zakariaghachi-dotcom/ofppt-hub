@@ -204,7 +204,7 @@ const OMR = (() => {
   function score(rd, keys, plan, sections, override) {
     const v = rd.ver == null ? 0 : rd.ver, key = keys[v === 1 ? 'B' : 'A'] || keys.A, qs = [];
     let right = 0;
-    rd.qs.forEach((q, i) => { const a = override && override[i] !== undefined ? override[i] : q.a, ok = typeof a === 'number' && a === key[i]; if (ok) right++; qs.push({ a, key: key[i], ok, doubt: q.doubt && !(override && override[i] !== undefined) }); });
+    rd.qs.forEach((q, i) => { const a = override && override[i] !== undefined ? override[i] : q.a, ok = typeof a === 'number' && a === key[i]; if (ok) right++; qs.push({ a, key: key[i], ok, doubt: q.doubt && !(override && override[i] !== undefined) && key[i] >= 0, nokey: key[i] < 0 }); });
     const mcq = right * plan.pts, w = override && override.w !== undefined ? override.w : rd.w, total = mcq + (plan.writing ? (w || 0) : 0);
     return { qs, right, mcq, w, total, ver: v };
   }

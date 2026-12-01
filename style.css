@@ -332,5 +332,8 @@ button.rec{background:var(--red)!important;color:#fff!important;animation:pulse 
 .scanframe{position:absolute;inset:7% 12%;pointer-events:none}.scanframe i{position:absolute;width:34px;height:34px;border:4px solid rgba(255,255,255,.85)}
 .scanframe i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}.scanframe i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}.scanframe i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}.scanframe i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
 .scanstate{position:absolute;left:0;right:0;bottom:0;padding:10px 14px;background:rgba(0,0,0,.55);color:#fff;font-weight:700;text-align:center}
+.scanflash{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.9);background:rgba(10,120,70,.92);color:#fff;border-radius:20px;padding:18px 30px;text-align:center;opacity:0;transition:.2s;pointer-events:none;min-width:55%}
+.scanflash.on{opacity:1;transform:translate(-50%,-50%) scale(1)}.scanflash b{display:block;font-size:2.6rem;line-height:1.1}.scanflash span{font-weight:700;font-size:1.05rem}
+#scanLog h3{margin:14px 0 6px}
 .scanres.ok{border-left:5px solid var(--green)}.scanres.warn{border-left:5px solid var(--orange)}
 .doubt{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}.doubt span{font-weight:800;width:62px;color:var(--orange)}.doubt button{min-width:44px;padding:8px 10px}.doubt input{width:110px}
