@@ -77,7 +77,7 @@
   <path d="M9 14l2 2l4 -4" /></symbol>
 <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667l0 -8.666" />
   <path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1" /></symbol>
-<symbol id="i-dice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14" />
+<symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /><path d="M12 7v5l3 3" /></symbol><symbol id="i-player-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z" /><path d="M14 6a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z" /></symbol><symbol id="i-dice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14" />
   <path d="M8 8.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0" fill="currentColor" />
   <path d="M15 8.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0" fill="currentColor" />
   <path d="M15 15.5a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0" fill="currentColor" />
@@ -228,7 +228,7 @@
 </div>
 <nav id="bnav" class="bnav"></nav>
 <a id="fab" class="fab" href="#/claude" aria-label="Send to Claude"><svg class="ico"><use href="#i-plus"/></svg></a>
-<div id="viewer" class="viewer" hidden><div class="vbox"><div class="viewer-bar"><span id="viewerTitle"></span><div class="vnav" id="vNav" hidden><button id="vPrev" type="button" aria-label="Previous slide">‹ Prev</button><span id="vCount"></span><button id="vNext" type="button" aria-label="Next slide">Next ›</button></div><div class="vzoom"><button id="vzOut" type="button" aria-label="Zoom out">−</button><button id="vzPct" type="button" aria-label="Reset zoom">100%</button><button id="vzIn" type="button" aria-label="Zoom in">+</button></div><button id="viewerTheme" type="button" aria-label="Day or night"></button><button id="viewerFull" type="button" aria-label="Full screen"><svg class="ico"><use href="#i-maximize"/></svg></button><button id="viewerClose" type="button" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div><iframe id="viewerFrame" title="Lesson" allow="fullscreen; autoplay; microphone"></iframe></div></div>
+<div id="viewer" class="viewer" hidden><div class="vbox"><div class="viewer-bar"><span id="viewerTitle"></span><div class="vnav" id="vNav" hidden><button id="vPrev" type="button" aria-label="Previous slide">‹ Prev</button><span id="vCount"></span><button id="vNext" type="button" aria-label="Next slide">Next ›</button></div><div class="vzoom"><button id="vzOut" type="button" aria-label="Zoom out">−</button><button id="vzPct" type="button" aria-label="Reset zoom">100%</button><button id="vzIn" type="button" aria-label="Zoom in">+</button></div><button id="viewerPick" type="button" aria-label="Pick a trainee" hidden><svg class="ico"><use href="#i-dice"/></svg></button><button id="viewerTimer" type="button" aria-label="Timer"><svg class="ico"><use href="#i-clock"/></svg></button><button id="viewerTheme" type="button" aria-label="Day or night"></button><button id="viewerFull" type="button" aria-label="Full screen"><svg class="ico"><use href="#i-maximize"/></svg></button><button id="viewerClose" type="button" aria-label="Close"><svg class="ico"><use href="#i-x"/></svg></button></div><iframe id="viewerFrame" title="Lesson" allow="fullscreen; autoplay; microphone"></iframe></div></div>
 <div id="toast" class="toast" hidden></div>
 <script src="ops.js"></script>
 <script src="native.js"></script>
@@ -239,6 +239,7 @@
 <script src="features.js"></script>
 <script src="omr.js"></script>
 <script src="exams.js"></script>
+<script src="analysis.js"></script>
 <script src="views.js"></script>
 </body>
 </html>

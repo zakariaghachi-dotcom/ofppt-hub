@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '2.7.1';
+const APP_VERSION = '2.8.0';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -224,6 +224,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeViewer(
 window.hubBack = () => (typeof closeTopic === 'function' && closeTopic()) || closeViewer();
 /* lessons open inside the app (offline copy from Drive › lessons) */
 async function openLesson(g, s) {
+  window.VIEWCTX = { g: g.id, n: s.n };
   if (s.lessonFileId) return openDoc(s.lessonFileId);
   if (s.lessonUrl) { window.open(s.lessonUrl, '_blank', 'noopener'); return toast('This lesson is only online for now: Claude will add it to the app'); }
   toast('No lesson yet');

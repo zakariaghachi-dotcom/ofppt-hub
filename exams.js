@@ -24,17 +24,17 @@ function buildPaper(g, a, seed) {
 function versionOf(a, v) {
   // question numbers follow the PLAN (= the answer sheet): each section starts at its planned number, missing questions leave gaps
   const p = a.paper, r = seeded(p.seed + (v === 'B' ? 7919 : 0)), total = OMR.nQ(p.plan || OMR.planOf(a));
-  const key = Array(total).fill(-9), labels = Array.from({ length: total }, () => ['A', 'B', 'C']); let start = 0;
+  const key = Array(total).fill(-9), labels = Array.from({ length: total }, () => ['A', 'B', 'C']), map = Array(total).fill(null); let start = 0;
   const secs = p.sections.map(sec0 => {
     const sec = sec0.k === 'reading' && a.reading ? { ...sec0, items: a.reading.items.slice().sort((x, y) => (y.t === 'tfds') - (x.t === 'tfds')).slice(0, sec0.need).map(it => it.t === 'tfds' ? { ...it, o: TFDS, fixed: true } : it) } : sec0;
     // version B: shuffle the movable questions, keep fixed ones (T/F/DS) in place
     let items = sec.items.slice();
     if (v === 'B') { const mov = sh(items.filter(q => !q.fixed), r); items = items.map(q => q.fixed ? q : mov.shift()); }
-    items = items.slice(0, sec0.need).map((q, j) => { const order = v === 'B' && !q.fixed ? sh([0, 1, 2], r) : [0, 1, 2]; const o = order.map(i => q.o[i]), c = order.indexOf(q.c), no = start + j + 1; key[no - 1] = c; labels[no - 1] = q.fixed ? ['T', 'F', 'DS'] : ['A', 'B', 'C']; return { no, q: q.q, o, c, fixed: q.fixed }; });
+    items = items.slice(0, sec0.need).map((q, j) => { const order = v === 'B' && !q.fixed ? sh([0, 1, 2], r) : [0, 1, 2]; const o = order.map(i => q.o[i]), c = order.indexOf(q.c), no = start + j + 1; key[no - 1] = c; labels[no - 1] = q.fixed ? ['T', 'F', 'DS'] : ['A', 'B', 'C']; map[no - 1] = { id: q.id || (sec0.k + ':' + q.q), ord: order, k: sec0.k, item: q }; return { no, q: q.q, o, c, fixed: q.fixed }; });
     const first = start + 1; start += sec0.need;
     return { ...sec, items, first };
   });
-  return { secs, key, labels };
+  return { secs, key, labels, map };
 }
 const keysOf = a => ({ A: versionOf(a, 'A').key, B: versionOf(a, 'B').key });
 const sheetGeom = a => OMR.geom(a.paper ? a.paper.plan : OMR.planOf(a), a.paper ? versionOf(a, 'A').labels : null);
@@ -110,28 +110,30 @@ function vScan(g, a) {
   <div class="scanwrap"><div class="scancam"><video id="scanVideo" playsinline muted></video><div class="scanframe"><i></i><i></i><i></i><i></i></div><div class="scanflash" id="scanFlash"></div><div class="scanstate" id="scanState">Tap Start camera</div></div>
     <div class="scanside"><div class="actions"><button class="primary" data-act="scancam" data-g="${esc(g.id)}" data-t="${a.type}">${ic('camera')} Start camera</button><label class="btn">${ic('upload')} Photos<input type="file" accept="image/*" multiple id="scanFiles" data-g="${esc(g.id)}" data-t="${a.type}" hidden></label></div>
     <p class="sub">Hold the phone above the sheet so the 4 black corner squares are visible. It reads by itself, beeps, and shows the result. The camera keeps going: show the next sheet after the mark appears. Unclear answers are shown in orange: tap the right letter, then Save.</p>
-    <div id="scanResult"></div><div id="scanLog"></div></div></div>
+    <div id="scanResult"></div><div id="scanLog"></div><div id="scanStats">${scanStatsHtml(g, a)}</div><div id="scanMissing">${missingHtml(g, a)}</div></div></div>
   ${card('Scanned', done.length ? done.map(s => { const m = g.marks[s.id]; return `<div class="row"><span class="t"><b>${esc(s.name)}</b><span class="muted">${(m[k + 'Scan'].doubts || []).length ? m[k + 'Scan'].doubts.length + ' checked by you · ' : ''}version ${m[k + 'Scan'].ver === 1 ? 'B' : 'A'}</span></span><span class="pill ${m[k] >= MAX[a.type] / 2 ? 'done' : 'late'}">${fmtPts(m[k])} / ${MAX[a.type]}</span><a class="btn ib" href="#/corrected/${g.id}/${a.type}/${encodeURIComponent(s.id)}" aria-label="Corrected sheet">${ic('file-text')}</a></div>`; }).join('') : empty('Nothing scanned yet.'), `<a class="link" href="#/grading/${g.id}/${a.type}">Marks and analysis ${ic('chevron-right')}</a>`)}`;
 }
 function showScanResult(g, a, rd, saved) {
   const host = $('#scanResult'); if (!host) return; const ov = SCAN.override = SCAN.override || {};
-  const s = scanMarks(g, a, rd, ov), st = s.sid && student(g, s.sid), doubts = rd.qs.map((q, i) => q.doubt && ov[i] === undefined ? i : -1).filter(i => i >= 0);
+  const s = scanMarks(g, a, rd, ov), st = s.sid && student(g, s.sid), old = !saved && st && ((g.marks || {})[st.id] || {})[markKey(a.type) + 'Scan'], oldMark = old ? (g.marks[st.id] || {})[markKey(a.type)] : null, doubts = rd.qs.map((q, i) => q.doubt && ov[i] === undefined ? i : -1).filter(i => i >= 0);
   const labels = (sheetGeom(a).qs || []).map(q => q.b.map(b => b.l));
   host.innerHTML = `<div class="card scanres ${doubts.length || !st ? 'warn' : 'ok'}"><div class="row2"><b>${st ? esc(st.name) : 'Trainee ?'}</b><span class="pill">${fmtPts(s.total)} / ${fmtPts(OMR.maxOf(s.plan))}</span></div>
     <div class="sub">Version ${s.ver === 1 ? 'B' : 'A'}${rd.verDoubt ? ' (check)' : ''} · ${s.right}/${s.qs.filter(q => !q.nokey).length} right${s.plan.writing ? ` · writing ${s.w == null ? 'not filled' : fmtPts(s.w)}` : ''}${saved ? ' · saved ✓' : ''}</div>
+    ${old ? `<div class="oldnew"><b>Already scanned${old.at ? ' on ' + esc(fmt(old.at.slice(0, 10))) : ''}</b><div class="row2"><span>Old mark</span><b>${oldMark == null ? '—' : fmtPts(+oldMark)} / ${fmtPts(OMR.maxOf(s.plan))}</b></div><div class="row2"><span>New mark</span><b>${fmtPts(s.total)} / ${fmtPts(OMR.maxOf(s.plan))}</b></div></div>` : ''}
     ${!st ? `<label>Who is it?</label><select id="scanWho">${roster(g).map((x, i) => `<option value="${i + 1}">${i + 1}. ${esc(x.name)}</option>`).join('')}</select>` : ''}
     ${doubts.map(i => `<div class="doubt"><span>Q${i + 1}</span>${labels[i].map((l, j) => `<button data-act="scanfix" data-q="${i}" data-v="${j}">${l}</button>`).join('')}<button data-act="scanfix" data-q="${i}" data-v="-1">blank</button></div>`).join('')}
     ${s.plan.writing && (rd.wDoubt || s.w == null) ? `<div class="doubt"><span>Writing</span><input id="scanW" type="number" min="0" max="${s.plan.writing}" step="0.5" value="${s.w ?? ''}" placeholder="0–${s.plan.writing}"></div>` : ''}
-    <div class="actions">${saved ? '' : `<button class="primary" data-act="scansave" data-g="${esc(g.id)}" data-t="${a.type}">${ic('check')} Save</button>`}${saved ? '' : `<button data-act="scannext">Skip</button>`}</div></div>`;
+    <div class="actions">${saved ? '' : `<button class="primary" data-act="scansave" data-g="${esc(g.id)}" data-t="${a.type}">${ic('check')} ${old ? 'Use the new one' : 'Save'}</button>${old ? `<button data-act="scankeep">Keep the old one</button>` : ''}`}${saved ? '' : `<button data-act="scannext">Skip</button>`}</div></div>`;
 }
 function beepOk() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(); o.connect(c.destination); o.frequency.value = 1320; o.start(); setTimeout(() => { o.stop(); c.close(); }, 140); } catch { } if (navigator.vibrate) navigator.vibrate(60); }
-function isClean(g, a, rd) { return !!(rd.num && roster(g)[rd.num - 1] && !rd.numDoubt && !rd.verDoubt && !rd.qs.some(q => q.doubt) && !(OMR.planOf(a).writing && (rd.w == null || rd.wDoubt))); }
+function oldScan(g, a, num) { const s = num && roster(g)[num - 1]; return s ? ((g.marks || {})[s.id] || {})[markKey(a.type) + 'Scan'] : null; }
+function isClean(g, a, rd) { return !!(rd.num && roster(g)[rd.num - 1] && !oldScan(g, a, rd.num) && !rd.numDoubt && !rd.verDoubt && !rd.qs.some(q => q.doubt) && !(OMR.planOf(a).writing && (rd.w == null || rd.wDoubt))); }
 /* big mark on the camera picture + a line in the session list */
 function scanDone(g, a, s) {
   const st = s && s.sid && student(g, s.sid); if (!st) return;
   const txt = `${fmtPts(s.total)} / ${fmtPts(OMR.maxOf(s.plan))}`, f = $('#scanFlash');
   if (f) { f.innerHTML = `<b>${txt}</b><span>${esc(st.name)}</span>`; f.classList.add('on'); clearTimeout(SCAN.flashT); SCAN.flashT = setTimeout(() => f.classList.remove('on'), 2500); }
-  const log = $('#scanLog'); if (log) { if (!log.innerHTML) log.innerHTML = '<h3>This session</h3>'; log.querySelector('h3').insertAdjacentHTML('afterend', `<div class="row"><span class="t"><b>${esc(st.name)}</b><span class="muted">version ${s.ver === 1 ? 'B' : 'A'} · ${s.right} right</span></span><span class="pill ${s.total >= MAX[a.type] / 2 ? 'done' : 'late'}">${txt}</span></div>`); }
+  refreshScanSide(g, a); const log = $('#scanLog'); if (log) { if (!log.innerHTML) log.innerHTML = '<h3>This session</h3>'; log.querySelector('h3').insertAdjacentHTML('afterend', `<div class="row"><span class="t"><b>${esc(st.name)}</b><span class="muted">version ${s.ver === 1 ? 'B' : 'A'} · ${s.right} right</span></span><span class="pill ${s.total >= MAX[a.type] / 2 ? 'done' : 'late'}">${txt}</span></div>`); }
 }
 function resumeCamera(ms) { if (!SCAN || !SCAN.stream) return; clearTimeout(SCAN.resumeT); SCAN.resumeT = setTimeout(() => { if (!SCAN) return; SCAN.paused = false; SCAN.override = {}; const st = $('#scanState'); if (st) st.textContent = 'Next sheet…'; }, ms); }
 function handleReading(g, a, rd) {
@@ -205,6 +207,7 @@ document.addEventListener('click', e => {
     if (act === 'share-key') return shareText(b.dataset.k);
     if (act === 'scanfix') { SCAN.override[+b.dataset.q] = +b.dataset.v; const G = groupById(SCAN.g); return showScanResult(G, G.assessments.find(x => x.type === SCAN.a), SCAN.rd, false); }
     if (act === 'scansave') { const w = $('#scanW'); if (w && w.value !== '') SCAN.override.w = Math.min(+w.max, Math.max(0, +w.value)); const who = $('#scanWho'); if (who) { SCAN.rd.num = +who.value; } const s = saveScan(g, a, SCAN.rd, SCAN.override); if (s && s.sid) { toast(`Saved · ${student(g, s.sid).name} · ${fmtPts(s.total)}`); scanDone(g, a, s); if (!nextPending(g, a)) { showScanResult(g, a, SCAN.rd, true); resumeCamera(1200); } } return; }
+    if (act === 'scankeep') { toast('Old mark kept'); $('#scanResult').innerHTML = ''; const G = groupById(SCAN.g), A = G.assessments.find(x => x.type === SCAN.a); if (!nextPending(G, A)) resumeCamera(600); return; }
     if (act === 'scannext') { $('#scanResult').innerHTML = ''; if (SCAN && SCAN.pending && SCAN.pending.length) { const G = groupById(SCAN.g); return nextPending(G, G.assessments.find(x => x.type === SCAN.a)); } if (SCAN) { SCAN.paused = false; SCAN.override = {}; } const st = $('#scanState'); if (st) st.textContent = 'Looking for the 4 corner squares…'; return; }
   } catch (err) { toast(err.message); }
 });
