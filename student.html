@@ -27,7 +27,15 @@ button.primary{background:var(--teal);color:#fff}input{font:inherit;width:100%;p
 .opt{display:block;width:100%;text-align:left;margin:6px 0;background:var(--tint)}.opt.ok{background:var(--greenbg);color:var(--green)}.opt.no{background:var(--redbg);color:var(--red)}
 .q{font-size:18px;font-weight:600;margin:6px 0 10px}.why{font-size:14px;color:var(--soft);margin-top:8px}
 .center{text-align:center}.err{color:var(--red)}ol{margin:6px 0 0 20px;padding:0}
-.lessonhead{cursor:pointer}.lessonbody{display:none;margin-top:8px}.open .lessonbody{display:block}
+.lessonhead{cursor:pointer}
+input.plain{text-transform:none;letter-spacing:0;text-align:left;font-size:17px}label.l{display:block;text-align:left;font-weight:600;font-size:14px;margin:12px 0 4px}
+textarea{font:inherit;width:100%;min-height:150px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.opt.sel{background:var(--teal);color:#fff}.item{border-top:1px solid var(--line);padding:14px 0}.item:first-child{border-top:0}.kind{font-size:12px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.5px}
+.listen{display:flex;gap:8px;margin:8px 0}.sticky{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));margin-top:10px}
+.hwrow{display:flex;gap:10px;align-items:center}.hwrow .t{flex:1}
+.sum h2{color:var(--teal);font-size:17px;border-bottom:2px solid var(--tint);padding-bottom:4px}.sum table{width:100%;border-collapse:collapse;font-size:14px}.sum td,.sum th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.sum th{background:var(--tint)}
+.sum .ex{background:var(--tint);border-radius:10px;padding:8px 12px;margin:4px 0}.sumbar{display:flex;gap:8px;margin:10px 0}
+@media print{.tabs,.sumbar,.noprint{display:none!important}body,html{background:#fff;color:#000}.wrap{padding:0;max-width:none}.card{box-shadow:none;padding:0}.sum h2{break-after:avoid}.sum tr{break-inside:avoid}}.lessonbody{display:none;margin-top:8px}.open .lessonbody{display:block}
 </style>
 </head>
 <body>
@@ -39,23 +47,28 @@ const $ = s => document.querySelector(s), esc = v => String(v ?? '').replace(/[&
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }, del: k => localStorage.removeItem(k) };
 const fmt = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
 const BADGE = { speaker: 'Active speaker', team: 'Team player', idea: 'Great idea', helper: 'Helped a peer', effort: 'Great effort' };
-/* link from the teacher: student.html#a=<script url>[&c=<code>] */
+/* link (or QR code) from the teacher: student.html#a=<script url>. Sign in: full name + date of birth (old personal codes still work). */
 const H = new URLSearchParams(location.hash.slice(1));
-if (H.get('a')) LS.set('st.api', H.get('a')); if (H.get('c')) LS.set('st.code', H.get('c').toUpperCase());
+if (H.get('a')) LS.set('st.api', H.get('a')); if (H.get('c')) LS.set('st.id', { code: H.get('c').toUpperCase() });
 if (H.get('a') || H.get('c')) history.replaceState(null, '', location.pathname);
-let D = LS.get('st.data', null), tab = 'home', quiz = null, err = '';
+if (!LS.get('st.id') && LS.get('st.code')) LS.set('st.id', { code: LS.get('st.code') });
+let D = LS.get('st.data', null), tab = 'home', quiz = null, err = '', view = null, hwRes = null, busy = false;
+const idq = () => { const i = LS.get('st.id', {}); return i.code ? `code=${encodeURIComponent(i.code)}` : `name=${encodeURIComponent(i.name || '')}&dob=${encodeURIComponent(i.dob || '')}`; };
 async function load() {
-  const api = LS.get('st.api'), code = LS.get('st.code'); if (!api || !code) return render();
-  try { const j = await (await fetch(`${api}?action=trainee&code=${encodeURIComponent(code)}`)).json();
-    if (j.error) { err = 'This code is not recognised. Check it with your teacher.'; LS.del('st.code'); D = null; LS.del('st.data'); }
+  const api = LS.get('st.api'), id = LS.get('st.id'); if (!api || !id) return render();
+  try { const j = await (await fetch(`${api}?action=trainee&${idq()}`)).json();
+    if (j.error) { err = j.error === 'wait' ? 'Too many tries. Wait 10 minutes and try again.' : 'Name or date of birth not recognised. Write your name as on your OFPPT card and check the date.'; LS.del('st.id'); D = null; LS.del('st.data'); }
     else { D = j; LS.set('st.data', j); err = ''; }
   } catch { err = D ? '' : 'No connection. Try again when you are online.'; }
   render();
 }
 function login() {
   const api = LS.get('st.api');
-  if (!api) return `<div class="card center"><h1>My English class</h1><p>Open the link your teacher shared (class WhatsApp group). It connects this page to your class.</p></div>`;
-  return `<div class="card center"><h1>My English class</h1><p class="sub">Type the personal code on the slip your teacher gave you.</p><form id="cf"><input id="code" maxlength="10" autocomplete="off" placeholder="CODE" required><p class="err">${esc(err)}</p><button class="primary" style="width:100%">Open my page</button></form></div>`;
+  if (!api) return `<div class="card center"><h1>My English class</h1><p>Scan the QR code in your classroom or open the link your teacher shared. It connects this page to your class.</p></div>`;
+  return `<div class="card"><h1 class="center">My English class</h1><p class="sub center">Sign in with your full name and your date of birth.</p><form id="cf">
+    <label class="l" for="fname">Full name</label><input class="plain" id="fname" autocomplete="name" placeholder="e.g. Imane ABDI" required>
+    <label class="l" for="dob">Date of birth</label><input class="plain" id="dob" type="date" required>
+    <p class="err">${esc(err)}</p><button class="primary" style="width:100%">Open my page</button></form></div>`;
 }
 function vHome() {
   const next = D.sessions.find(s => !s.done), att = D.held ? Math.round((D.held - D.absences) / D.held * 100) : null;
@@ -70,11 +83,63 @@ function vHome() {
   <p class="sub center">Updated ${D.updated ? new Date(D.updated).toLocaleString('en-GB') : ''} · <a href="#" id="out">Log out</a></p>`;
 }
 function vLessons() {
-  const done = D.sessions.filter(s => s.recap);
-  return `<h1>My lessons</h1><p class="sub">Words, grammar and homework of each session. Tap a word to see the French.</p>${done.slice().reverse().map((s, i) => `<div class="card ${i === 0 ? 'open' : ''}"><div class="lessonhead" data-open><div class="sub">S${s.n} · ${esc(fmt(s.date))}${s.absent ? ' · <span class="badge bad">absent</span>' : ''}</div><h3>${esc(s.title)}</h3></div><div class="lessonbody">
-    ${s.recap.grammar ? `<p><b>Grammar:</b> ${esc(s.recap.grammar)}</p>` : ''}${s.recap.reading ? `<p><b>Reading:</b> ${esc(s.recap.reading)}</p>` : ''}
-    ${s.recap.homework ? `<p><b>Homework:</b> ${esc(s.recap.homework)}</p>` : ''}
-    <div class="voc">${(s.recap.vocab || []).map(v => `<div class="flip" data-flip><b>${esc(v.term)}</b><div class="fr">${esc(v.fr)}${v.ex ? `<div class="sub" style="margin-top:4px">${esc(v.ex)}</div>` : ''}</div></div>`).join('')}</div></div></div>`).join('') || '<div class="card sub">Your lessons appear here after each session.</div>'}`;
+  const done = D.sessions.filter(s => s.recap || s.summary);
+  return `<h1>My lessons</h1><p class="sub">Open the summary of each session and download it. Tap a word to see the French.</p>${done.slice().reverse().map((s, i) => `<div class="card ${i === 0 ? 'open' : ''}"><div class="lessonhead" data-open><div class="sub">S${s.n} · ${esc(fmt(s.date))}${s.absent ? ' · <span class="badge bad">absent</span>' : ''}</div><h3>${esc(s.title)}</h3></div><div class="lessonbody">
+    <div class="sumbar"><button class="primary" data-sum="${s.n}">Session summary</button>${s.hw ? `<button data-hw="${s.n}">Homework${s.hwSub ? ' ✓' : ''}</button>` : ''}</div>
+    ${s.recap && s.recap.homework ? `<p><b>Homework:</b> ${esc(s.recap.homework)}</p>` : ''}
+    <div class="voc">${((s.recap || {}).vocab || []).map(v => `<div class="flip" data-flip><b>${esc(v.term)}</b><div class="fr">${esc(v.fr)}${v.ex ? `<div class="sub" style="margin-top:4px">${esc(v.ex)}</div>` : ''}</div></div>`).join('')}</div></div></div>`).join('') || '<div class="card sub">Your lessons appear here after each session.</div>'}`;
+}
+function vSummary(s) {
+  const r = s.recap || {}, m = s.summary || {}, g = m.grammar || (r.grammar ? { title: r.grammar } : null);
+  return `<div class="sumbar noprint"><button data-back>‹ Back</button><button class="primary" data-print>Download (PDF)</button></div>
+  <div class="card sum"><div class="sub">${esc(D.group.etab)} · ${esc(D.group.code)} · ${esc(D.group.module || 'English')} · ${esc(D.teacher)}</div><h1>S${s.n} · ${esc(s.title)}</h1><div class="sub">${esc(fmt(s.date))} · ${esc(D.trainee.name)}</div>
+  ${(m.objectives || []).length || s.objective ? `<h2>What I learned</h2>${(m.objectives || []).length ? `<ul>${m.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : `<p>${esc(s.objective)}</p>`}` : ''}
+  ${(r.vocab || []).length ? `<h2>Key words</h2><table><tr><th>English</th><th>Français</th><th>Example</th></tr>${r.vocab.map(v => `<tr><td><b>${esc(v.term)}</b></td><td>${esc(v.fr)}</td><td>${esc(v.ex || '')}</td></tr>`).join('')}</table>` : ''}
+  ${g ? `<h2>Grammar · ${esc(g.title)}</h2>${g.rule ? `<p>${esc(g.rule)}</p>` : ''}${(g.examples || []).map(x => `<div class="ex">${esc(x)}</div>`).join('')}${(g.notes || []).map(x => `<p class="sub">• ${esc(x)}</p>`).join('')}` : ''}
+  ${(m.phrases || []).length ? `<h2>Useful phrases</h2><table>${m.phrases.map(p => `<tr><td><b>${esc(p.fn)}</b></td><td>${(Array.isArray(p.ex) ? p.ex : [p.ex]).map(esc).join('<br>')}</td></tr>`).join('')}</table>` : ''}
+  ${r.reading ? `<h2>Reading</h2><p>${esc(r.reading)}${m.reading ? ` — ${esc(m.reading)}` : ''}</p>` : ''}
+  ${(m.tips || []).length ? `<h2>Remember</h2><ul>${m.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+  ${r.homework ? `<h2>Homework</h2><p>${esc(r.homework)}</p>` : ''}</div>`;
+}
+/* ---------- homework ---------- */
+const KIND = { vocab: 'Vocabulary', grammar: 'Grammar', functions: 'Useful language', reading: 'Reading', listening: 'Listening', writing: 'Writing' };
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+function hwState(s) { if (s.hwSub) return ['ok', `Done · ${s.hwSub.score}/${s.hwSub.max}`]; if (!s.hw.open) return ['', 'Closed']; if (s.hw.due && today() > s.hw.due) return ['bad', 'Late · do it now']; return ['warn', s.hw.due ? `To do · by ${fmt(s.hw.due)}` : 'To do']; }
+function vHomework() {
+  const list = D.sessions.filter(s => s.hw).slice().reverse();
+  return `<h1>Homework</h1><p class="sub">A short quiz after each session: words, grammar, useful language, listening and writing. One try — your teacher sees your result.</p>
+  ${list.map(s => { const [c, l] = hwState(s); return `<div class="card hwrow"><span class="t"><div class="sub">S${s.n}</div><b>${esc(s.hw.title || s.title)}</b><div><span class="badge ${c}">${esc(l)}</span></div></span>${s.hwSub ? `<button data-hw="${s.n}">See</button>` : s.hw.open ? `<button class="primary" data-hw="${s.n}">Start</button>` : ''}</div>`; }).join('') || '<div class="card sub">Homework appears here after each session.</div>'}`;
+}
+function say(text, slow) { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-GB'; u.rate = slow ? 0.7 : 0.95; const v = speechSynthesis.getVoices().find(x => /^en(-|_)GB/i.test(x.lang)) || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch { alert('Audio is not available on this phone.'); } }
+const words = t => (String(t || '').trim().match(/\S+/g) || []).length;
+function vDoHw(s) {
+  const hw = s.hw, done = !!s.hwSub, key = `st.hw.${D.group.id}.${s.n}`, A = done ? (s.hwSub.ans || []) : (view.ans = view.ans || LS.get(key, []));
+  const res = done ? s.hwSub : null;
+  const mark = (i, j) => res && res.marks ? (j == null ? res.marks[i] : (res.marks[i] || [])[j]) : null;
+  const opts = (q, o, c, i, j, a) => o.map((x, k) => { const sel = +a === k && a !== undefined && a !== null && a !== ''; const cls = done ? (k === c ? 'ok' : sel ? 'no' : '') : sel ? 'sel' : '';
+    return `<button class="opt ${cls}" ${done ? 'disabled' : ''} data-ans="${i}" ${j != null ? `data-sub="${j}"` : ''} data-v="${k}">${'ABC'[k]}. ${esc(x)}</button>`; }).join('');
+  const items = hw.items.map((it, i) => { const a = A[i];
+    const head = `<div class="kind">${i + 1} · ${esc(KIND[it.k] || it.k)}</div>`;
+    if (it.t === 'mcq') return `<div class="item">${head}<div class="q">${esc(it.q)}</div>${opts(it.q, it.o, it.c, i, null, a)}${done && it.why ? `<div class="why">${esc(it.why)}</div>` : ''}</div>`;
+    if (it.t === 'type') return `<div class="item">${head}<div class="q">${esc(it.q)}</div><input class="plain" data-type="${i}" value="${esc(a || '')}" ${done ? 'disabled' : ''} autocomplete="off">${done ? `<div class="why"><span class="badge ${mark(i) ? 'ok' : 'bad'}">${mark(i) ? 'Right' : 'Answer: ' + esc((it.a || [])[0] || '')}</span> ${esc(it.why || '')}</div>` : ''}</div>`;
+    if (it.t === 'listen') return `<div class="item">${head}<div class="q">${esc(it.q || 'Listen and answer.')}</div><div class="listen"><button data-say="${i}">▶ Listen</button><button data-say="${i}" data-slow>▶ Slowly</button></div>${done ? `<details><summary class="sub">Show the text</summary><p>${esc(it.text)}</p></details>` : ''}
+      ${(it.qs || []).map((x, j) => `<div style="margin-top:8px"><b>${esc(x.q)}</b>${opts(x.q, x.o, x.c, i, j, (a || [])[j])}</div>`).join('')}</div>`;
+    if (it.t === 'write') return `<div class="item">${head}<div class="q">${esc(it.prompt)}</div><div class="sub">At least ${it.min || 40} words${it.pts ? ` · ${it.pts} points` : ''}</div><textarea data-write="${i}" ${done ? 'disabled' : ''}>${esc(a || '')}</textarea><div class="sub" id="wc${i}">${words(a)} words</div>
+      ${done ? `<div class="why">${res.wMark != null ? `<span class="badge ok">Teacher's mark: ${res.wMark}/${res.wMax || it.pts || ''}</span> ${esc(res.wNote || '')}` : 'Your teacher will mark your writing.'}</div>` : ''}</div>`;
+    return ''; }).join('');
+  return `<div class="sumbar"><button data-back>‹ Back</button></div><div class="sub">S${s.n} · Homework${hw.due ? ` · by ${esc(fmt(hw.due))}` : ''}</div><h1>${esc(hw.title || s.title)}</h1>
+  ${done ? `<div class="card center"><div class="sub">Your score${res.late ? ' (late)' : ''}</div><div style="font-size:44px;font-weight:800;color:var(--teal)">${res.score}/${res.max}</div>${res.wMax ? `<div class="sub">+ writing ${res.wMark != null ? res.wMark : '…'}/${res.wMax}</div>` : ''}</div>` : ''}
+  <div class="card">${items}</div>
+  ${done ? '' : `<div class="sticky"><button class="primary" data-submit="${s.n}" style="width:100%;padding:14px" ${busy ? 'disabled' : ''}>${busy ? 'Sending…' : 'Send my homework'}</button></div>`}`;
+}
+async function submitHw(n) {
+  const s = D.sessions.find(x => x.n === n), A = view.ans || [], miss = s.hw.items.map((it, i) => { const a = A[i]; if (it.t === 'write') return words(a) < Math.min(10, it.min || 40); if (it.t === 'listen') return (it.qs || []).some((x, j) => (a || [])[j] == null); return a == null || a === ''; }).filter(Boolean).length;
+  if (!confirm(miss ? `${miss} question(s) are not answered. Send anyway? You cannot change it after.` : 'Send your homework? You cannot change it after.')) return;
+  busy = true; render();
+  try { const id = LS.get('st.id', {}), r = await (await fetch(LS.get('st.api'), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'hwsubmit', ...id, n, ans: A }) })).json();
+    busy = false; if (r.error) { alert(r.error === 'done' ? 'You already sent this homework.' : r.error === 'closed' ? 'This homework is closed.' : 'Not sent: sign in again.'); return load(); }
+    LS.del(`st.hw.${D.group.id}.${n}`); s.hwSub = { at: new Date().toISOString(), score: r.score, max: r.max, marks: r.marks, ans: A, late: false, wMark: null, wMax: s.hw.items.filter(i => i.t === 'write').reduce((t, i) => t + (+i.pts || 0), 0) || null }; s.hw = r.hw; LS.set('st.data', D); view.ans = null; render(); scrollTo(0, 0);
+  } catch { busy = false; alert('No connection: your answers are kept on this phone. Try again.'); render(); }
 }
 function newQuiz(n) { const pool = D.sessions.filter(s => s.done && (n === 'all' || s.n === +n)).flatMap(s => s.practice.map(q => ({ ...q, s: s.n }))); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } quiz = { list: pool.slice(0, 10), i: 0, score: 0, ans: null, from: n }; }
 function vPractice() {
@@ -90,15 +155,25 @@ function render() {
   const app = $('#app'), tabs = $('#tabs');
   if (!D) { app.innerHTML = login(); tabs.hidden = true; } else {
     document.documentElement.style.setProperty('--teal', D.group.color || '#1F7A80');
-    app.innerHTML = tab === 'lessons' ? vLessons() : tab === 'practice' ? vPractice() : vHome();
-    tabs.hidden = false; tabs.innerHTML = [['home', 'My class'], ['lessons', 'Lessons'], ['practice', 'Practice']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
+    const vs = view && D.sessions.find(x => x.n === view.n);
+    app.innerHTML = vs && view.kind === 'sum' ? vSummary(vs) : vs && view.kind === 'hw' ? vDoHw(vs) : tab === 'lessons' ? vLessons() : tab === 'homework' ? vHomework() : tab === 'practice' ? vPractice() : vHome();
+    const todo = D.sessions.filter(x => x.hw && x.hw.open && !x.hwSub).length;
+    tabs.hidden = false; tabs.innerHTML = [['home', 'My class'], ['lessons', 'Lessons'], ['homework', 'Homework' + (todo ? ` (${todo})` : '')], ['practice', 'Practice']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
   }
 }
-document.addEventListener('submit', e => { if (e.target.id === 'cf') { e.preventDefault(); LS.set('st.code', $('#code').value.trim().toUpperCase()); err = ''; $('#app').innerHTML = '<div class="card center">Loading…</div>'; load(); } });
+document.addEventListener('submit', e => { if (e.target.id === 'cf') { e.preventDefault(); LS.set('st.id', { name: $('#fname').value.trim(), dob: $('#dob').value.replace(/-/g, '') }); err = ''; $('#app').innerHTML = '<div class="card center">Loading…</div>'; load(); } });
+document.addEventListener('input', e => { const t = e.target; if (!view || view.kind !== 'hw') return; const i = t.dataset.type ?? t.dataset.write; if (i == null) return; view.ans = view.ans || []; view.ans[+i] = t.value; LS.set(`st.hw.${D.group.id}.${view.n}`, view.ans); if (t.dataset.write != null) { const w = $('#wc' + i); if (w) w.textContent = words(t.value) + ' words'; } });
 document.addEventListener('click', e => {
-  const t = e.target.closest('button,a,[data-flip],[data-open]'); if (!t) return;
-  if (t.dataset.tab) { tab = t.dataset.tab; scrollTo(0, 0); return render(); }
-  if (t.id === 'out') { e.preventDefault(); LS.del('st.code'); LS.del('st.data'); D = null; return render(); }
+  const t = e.target.closest('button,a,[data-flip],[data-open]'); if (!t || t.disabled) return;
+  if (t.dataset.tab) { tab = t.dataset.tab; view = null; scrollTo(0, 0); return render(); }
+  if (t.dataset.sum) { view = { kind: 'sum', n: +t.dataset.sum }; scrollTo(0, 0); return render(); }
+  if (t.dataset.hw) { view = { kind: 'hw', n: +t.dataset.hw }; scrollTo(0, 0); return render(); }
+  if ('back' in t.dataset) { view = null; return render(); }
+  if ('print' in t.dataset) return print();
+  if (t.dataset.say != null) { const s = D.sessions.find(x => x.n === view.n); return say(s.hw.items[+t.dataset.say].text, 'slow' in t.dataset); }
+  if (t.dataset.ans != null && view && view.kind === 'hw') { const i = +t.dataset.ans, v = +t.dataset.v; view.ans = view.ans || []; if (t.dataset.sub != null) { const a = Array.isArray(view.ans[i]) ? view.ans[i] : []; a[+t.dataset.sub] = v; view.ans[i] = a; } else view.ans[i] = v; LS.set(`st.hw.${D.group.id}.${view.n}`, view.ans); const y = scrollY; render(); scrollTo(0, y); return; }
+  if (t.dataset.submit) return submitHw(+t.dataset.submit);
+  if (t.id === 'out') { e.preventDefault(); LS.del('st.id'); LS.del('st.code'); LS.del('st.data'); D = null; return render(); }
   if (t.id === 'theme') { const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.theme = dark ? 'light' : 'dark'; LS.set('st.theme', document.documentElement.dataset.theme); return; }
   if ('flip' in t.dataset) return t.classList.toggle('on');
   if ('open' in t.dataset) return t.parentElement.classList.toggle('open');

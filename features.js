@@ -22,13 +22,6 @@ const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function newCode() { const a = new Uint32Array(7); crypto.getRandomValues(a); return Array.from(a, x => CODE_CHARS[x % CODE_CHARS.length]).join(''); }
 const groupLink = () => `${STUDENT_PAGE}#a=${encodeURIComponent(ls.get(LS.api) || '')}`;
 const personalLink = s => `${groupLink()}&c=${s.code}`;
-function traineePageCard(g) {
-  const studs = roster(g), withCode = studs.filter(s => s.code).length;
-  return card(`${ic('world')} Trainee page`, `<p class="sub">Each trainee opens a page on their phone with their personal code: lesson words, grammar and homework, practice quizzes, their oral topic, absences and the marks you publish. They see only their own data.</p>
-    <div class="actions">${withCode < studs.length ? `<button class="primary" data-act="mkcodes" data-g="${esc(g.id)}">${ic('sparkles')} Create codes (${studs.length - withCode})</button>` : ''}
-    ${withCode ? `<a class="btn" href="#/slips/${g.id}">${ic('printer')} Code slips</a><button data-act="glink" data-g="${esc(g.id)}">${ic('share')} Share the class link</button><a class="btn" href="#/messages/${g.id}/codes">${ic('brand-whatsapp')} Personal links</a>` : ''}</div>
-    <p class="sub">${withCode}/${studs.length} trainees have a code. Needs the sync script v4 (Settings).</p>`);
-}
 function vSlips(g) {
   const studs = roster(g).filter(s => s.code);
   return `<div class="noprint">${back('#/group/' + g.id, g.code)}${head('Cut and give one slip per trainee', 'Code slips')}<div class="actions"><button class="primary" onclick="window.print()">${ic('printer')} Print</button></div></div>

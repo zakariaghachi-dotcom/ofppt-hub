@@ -15,7 +15,7 @@ function goReplace(h) { if (location.hash === h) return render(); NAV.replace = 
 const canGoBack = () => NAV.stack.length > 1;
 /* moving inside the same screen (another trainee, tab or group in Grading, Tests, Lessons…) replaces the page in history,
    so Back returns to the screen you came from */
-const SAME_SCREEN = /^#\/(grading|tests|analysis|lessons|messages|insights|trainees|report\/week|exam\/[^/]+\/[^/]+)(?=\/|$)/;
+const SAME_SCREEN = /^#\/(grading|tests|analysis|homework|lessons|messages|insights|trainees|report\/week|exam\/[^/]+\/[^/]+)(?=\/|$)/;
 const screenKey = h => { const m = String(h || '').match(SAME_SCREEN); return m ? m[1].replace(/\/.*$/, '') + (m[1].startsWith('exam') ? m[1] : '') : null; };
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href^="#/"]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || a.dataset.act === 'goback' || a.closest('#nav,#bnav')) return;
@@ -102,7 +102,7 @@ function vHome() {
   for (const x of deadlines()) { const d = daysTo(x.due); if (d !== null && d <= 14) alerts.push({ cls: d < 0 ? 'urgent' : d <= 3 ? 'soon' : '', label: d < 0 ? 'Overdue' : d === 0 ? 'Today' : `In ${d} d`, g: x.g, text: x.text, href: x.kind === 'exam' ? '#/grading' : '#/admin' }); }
   for (const g of DATA.groups) for (const s of g.sessions) if (!s.doneDate && s.plannedDate && s.plannedDate < t) alerts.push({ cls: 'urgent', label: 'Confirm', g, text: `S${s.n} of ${fmt(s.plannedDate)}: taught? who was absent?`, href: `#/group/${g.id}/s/${s.n}` });
   for (const g of DATA.groups) for (const r of atRisk(g)) alerts.push({ cls: 'soon', label: 'Trainee', g, text: `${r.s.name}: ${r.a >= 3 ? r.a + ' absences' : 'CC average ' + r.avg.toFixed(1)}`, href: `#/group/${g.id}/t/${encodeURIComponent(r.s.id)}` });
-  return `${ls.get(LS.seenVersion) !== APP_VERSION ? `<div class="card new"><b>New in ${APP_VERSION}</b> · results analysis for every CC and EFM (with the French report), remedial quiz, exit ticket, countdown timer in lessons and in Lessons, name picker in the lesson viewer, and while scanning: old or new mark, class results and who is missing (or absent). <button data-act="seen">Got it</button></div>` : ''}
+  return `${ls.get(LS.seenVersion) !== APP_VERSION ? `<div class="card new"><b>New in ${APP_VERSION}</b> · trainees sign in with their full name and date of birth (class QR code poster in Groups), download a summary of each session, and do a homework quiz (words, grammar, useful language, listening, writing). You see who did it, the scores and who missed it. <button data-act="seen">Got it</button></div>` : ''}
   <div class="phead"><div class="hellobox">${ASSET.photo ? `<img class="me-photo" src="${ASSET.photo}" alt="">` : `<span class="me-photo ini">${esc((DATA.trainer.nom || 'Z G').split(' ').map(w => w[0]).slice(0, 2).join(''))}</span>`}<div><h1 class="hello">Welcome back, ${esc(name)}</h1><div class="sub">${esc(fmtLong(new Date()))}</div></div></div><div class="stools">${themeBtn()}<a class="headbtn btn" href="#/settings" aria-label="Settings">${ic('settings')}</a></div></div>
   ${etabBar()}<div class="dash">
     ${absenceCard()}
@@ -235,6 +235,7 @@ function vSession(g, s) {
       <label>What was done (optional)</label><input name="content" placeholder="As planned"><div class="actions"><button class="primary" type="submit">${ic('check')} Mark as taught</button></div></form>
       <div class="replan">${ic('calendar-off')} Session cancelled? <button data-act="replan" data-g="${esc(g.id)}" data-n="${s.n}">Move it and the next ones one week later</button></div>`)}
   ${dictateCard(g, s)}
+  ${hwCard(g, s)}
   ${card('Reflection', `<form id="reflForm" data-g="${esc(g.id)}" data-n="${s.n}"><label>What worked</label><div class="chips">${['Role-play', 'Game', 'Reading', 'Grammar practice', 'Writing', 'Vocabulary'].map(x => `<label class="chipc"><input type="checkbox" name="worked" value="${x}" ${(r.worked || []).includes(x) ? 'checked' : ''}><span>${x}</span></label>`).join('')}</div>
     <label>To repeat or reinforce next time</label><div class="chips">${['Grammar point', 'Vocabulary', 'Instructions', 'Timing', 'Pronunciation', 'Writing task'].map(x => `<label class="chipc"><input type="checkbox" name="repeat" value="${x}" ${(r.repeat || []).includes(x) ? 'checked' : ''}><span>${x}</span></label>`).join('')}</div>
     <label>Note for Claude (optional)</label><input name="note" value="${esc(r.note || '')}" placeholder="They loved the game; the passive needs more practice"><div class="actions"><button class="primary" type="submit">Save reflection</button><span class="sub">Claude adapts the next lesson to it.</span></div></form>`)}
@@ -441,7 +442,7 @@ function vSettings() {
   ${card('Day and night', `<div class="seg3">${THEMES.map(([k, l, i]) => `<button class="${themeNow() === k ? 'on' : ''}" data-act="theme" data-v="${k}">${ic(i)} ${l}</button>`).join('')}</div><p class="sub">Auto follows your phone or computer.</p>`)}
   ${card('Drive sync', `<p class="sub">${api ? 'Connected to your Drive.' : 'Not connected yet.'}</p><label>Setup link (from the Drive document “lien de configuration”)</label><input id="linkIn" placeholder="https://zakariaghachi-dotcom.github.io/ofppt-hub/#/setup?api=…"><div class="actions"><button class="primary" data-act="link">Connect with this link</button><button data-act="sync">${ic('refresh')} Sync now</button></div><p class="sub">Last sync: ${last ? new Date(last).toLocaleString('en-GB') : '—'} · waiting changes: ${p.length}</p>`)}
   ${etabCard()}
-  ${card('Absence alerts', `<label>Alert from this number of absences</label><input type="number" min="1" max="10" data-act="abslimit" value="${ABS_LIMIT()}"><p class="sub">Trainee page and marks need the sync script v4: open the Drive document “OFPPT Hub – script de synchro v4 (à copier)”.</p>`)}
+  ${card('Absence alerts', `<label>Alert from this number of absences</label><input type="number" min="1" max="10" data-act="abslimit" value="${ABS_LIMIT()}"><p class="sub">The trainee page (sign-in with name + date of birth, homework) needs the sync script v5: open the Drive document “OFPPT Hub – script de synchro v5 (à copier)”.</p>`)}
   ${card('Offline files', `<p class="sub">${offlineKeys.size} file(s) on this device, updated at every sync.</p><div class="actions"><button data-act="dlall">${ic('download')} Update now</button></div>`)}
   ${NATIVE ? '' : card('Install', `<p><b>Android:</b> <a class="link" href="download/OFPPT-Hub.apk">download the app (APK)</a>, then open it to install.</p><p><b>Laptop:</b> “Install” icon in the Chrome or Edge address bar.</p>`)}
   ${card('Calendar', `<p class="sub">${esc(DATA.calendarNote || '')}</p>${(DATA.holidays || []).map(h => `<div class="kvrow"><span>${esc(fmt(h.date))}</span><b>${esc(h.label)}</b></div>`).join('')}`)}`;
@@ -492,6 +493,9 @@ function render() {
     [/^#\/scan\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vScan(g, g.assessments.find(x => x.type === m[2])); }],
     [/^#\/corrected\/([^/]+)\/([^/]+)(?:\/(.+))?/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vCorrected(g, g.assessments.find(x => x.type === m[2]), m[3] && decodeURIComponent(m[3])); }],
     [/^#\/report\/week(?:\/([\d-]+))?/, m => { cur = 'admin'; return vReportWeek(m[1]); }],
+    [/^#\/homework\/([^/]+)\/(\d+)/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vHomework(g, +m[2]); }],
+    [/^#\/homework\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vHomeworkAll(g); }],
+    [/^#\/qr/, () => { cur = 'groups'; return vQrPoster(); }],
     [/^#\/report\/analysis\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vReportAnalysis(g, g.assessments.find(x => x.type === m[2])); }],
     [/^#\/analysis\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vAnalysis(g, g.assessments.find(x => x.type === m[2])); }],
     [/^#\/report\/module\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'admin'; return g && vReportModule(g); }],
