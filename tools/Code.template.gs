@@ -1,5 +1,8 @@
 /**
- * OFPPT Hub — Drive sync script v4 (Zakaria GHACHI).
+ * OFPPT Hub — Drive sync script v6 (Zakaria GHACHI).
+ * - v6: live quiz on the trainees' phones, questions to the teacher, session feedback, flashcard progress, homework photos,
+ *       lesson edits saved from the app, backups list + restore, profile photo, read-only course links for colleagues
+ * - v5: trainee sign-in with full name + date of birth, homework quizzes scored here
  * - v4: trainee page — a trainee with a personal code sees only their own data (no private key needed for that one request)
  * - v3: picks up the lesson pictures made by Gemini (links or images in the doc "OFPPT – Picture requests") and saves them in My uploads
  * - serves hub.json to the apps and applies their changes (ops)
@@ -15,9 +18,9 @@ const IDS = {
   outbox: '1801IA2k7tWSoqqqPm3Z6bVo6Dbrt4NrQ', inbox: '1YTkvtPBEGJSVnEtKnRpLS3B6c6Xll8tU',
   documents: '1k3mM5wKdNnMLzBUKdncY-drLiaDNzC76', lessons: '1isXTpuhnbhwDRdRVfSGBzKD3_R4w7jsY',
   backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V', uploads: '13cGRuR7CbKAoPzZJlTuNCPn8fY4xFvkS',
-  picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU'
+  picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU', assets: '1OMnaiiyo1XGR351TFxOIQkg7GYWI6jD8'
 };
-const SCRIPT_VERSION = 5;
+const SCRIPT_VERSION = 6;
 
 __OPS__
 
@@ -82,6 +85,9 @@ function list_(folderId) {
 function doGet(e) {
   const p = e.parameter || {};
   if (p.action === 'trainee') return out_(trainee_(p));
+  if (p.action === 'livepoll') return out_(livePoll_(p));
+  if (p.action === 'share') return out_(share_(p));
+  if (p.action === 'sharefile') return out_(shareFile_(p));
   if (p.key !== KEY) return out_({ error: 'unauthorized' });
   ensureTrigger_();
   const action = p.action || 'data';
@@ -94,13 +100,20 @@ function doGet(e) {
     return out_({ name: f.getName(), mime: mime, content: text ? f.getBlob().getDataAsString('UTF-8') : null, base64: text ? null : Utilities.base64Encode(f.getBlob().getBytes()) });
   }
   if (action === 'ping') return out_({ ok: true, version: SCRIPT_VERSION });
+  if (action === 'backups') return out_({ backups: list_(IDS.backups) });
+  if (action === 'liveres') return out_(liveRes_(p));
   return out_({ error: 'unknown action' });
 }
 
 function doPost(e) {
   const body = JSON.parse(e.postData.contents || '{}');
   if (body.action === 'hwsubmit') return out_(hwSubmit_(body));
+  if (['livejoin', 'liveans', 'ask', 'fb', 'progress'].indexOf(body.action) >= 0) return out_(traineePost_(body));
   if (body.key !== KEY) return out_({ error: 'unauthorized' });
+  if (body.action === 'live') return out_(liveSet_(body));
+  if (body.action === 'savelesson') return out_(saveLesson_(body));
+  if (body.action === 'restore') return out_(restore_(body));
+  if (body.action === 'asset') return out_(asset_(body));
   if (body.action === 'inbox') {
     const it = body.item || {}, stamp = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyyMMdd-HHmmss');
     const folder = DriveApp.getFolderById(IDS.inbox);
@@ -222,7 +235,7 @@ function trainee_(p) {
       absent: (x.absents || []).indexOf(s.id) >= 0, late: (x.lates || []).indexOf(s.id) >= 0,
       recap: x.doneDate || x.recapOpen ? (x.recap || null) : null, summary: x.doneDate || x.recapOpen ? (x.summary || null) : null,
       practice: x.doneDate ? (x.bank || []).filter(b => b.k !== 'reading').map(b => ({ q: b.q, o: b.o, c: b.c, k: b.k, why: b.why || '' })) : [],
-      hw: showHw ? hwPublic_(x.hw, sub) : null, hwSub: sub ? { at: sub.at, score: sub.score, max: sub.max, marks: sub.marks, ans: sub.ans, late: !!sub.late, wMark: sub.wMark == null ? null : sub.wMark, wMax: sub.wMax || null, wNote: sub.wNote || '' } : null };
+      hw: showHw ? hwPublic_(x.hw, sub) : null, hwSub: sub ? { at: sub.at, score: sub.score, max: sub.max, marks: sub.marks, ans: sub.ans, late: !!sub.late, wMark: sub.wMark == null || sub.wPending ? null : sub.wMark, wMax: sub.wMax || null, wNote: sub.wPending ? '' : (sub.wNote || '') } : null };
   });
   const tests = (g.assessments || []).filter(a => a.type !== 'Diagnostic').map(a => {
     const k = { CC1: 'cc1', CC2: 'cc2', EFM: 'efm' }[a.type], tn = m[k + 'Topic'], topic = tn ? (a.topics || []).filter(t => t.n === tn)[0] : null;
@@ -230,7 +243,15 @@ function trainee_(p) {
       topic: topic ? { n: topic.n, t: topic.t, q: topic.q } : null, absent: !!m[k + 'Abs'],
       mark: a.published ? (m[k] == null ? null : m[k]) : null, max: a.type === 'EFM' ? 40 : 20, feedback: a.published ? (m[k + 'Feedback'] || '') : '', rubric: a.published ? (m[k + 'Rubric'] || null) : null, published: !!a.published };
   });
-  return { ok: true, trainee: { name: s.name, prenom: s.prenom || '', id: s.id }, group: { id: g.id, code: g.code, filiere: g.filiere, module: g.module, room: g.room || '', time: g.time || '', color: g.color || '#1F7A80', etab: etabName_(data, g) },
+  const pts_ = sid => { let p = ((g.participation || {})[sid] || 0) * 5 + ((g.badges || {})[sid] || []).length * 10;
+      (g.sessions || []).forEach(x => { const z = ((g.hwSubs || {})[x.n] || {})[sid]; if (z) p += 10 + Math.round(10 * (z.max ? z.score / z.max : 0)) + (z.late ? 0 : 5); });
+      const pr = (g.progress || {})[sid]; if (pr) p += Math.min(50, pr.known || 0); return p; };
+  let streak = 0; (g.sessions || []).filter(x => x.hw && x.hw.due && x.hw.due < Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd')).forEach(x => { const z = ((g.hwSubs || {})[x.n] || {})[s.id]; streak = z && !z.late ? streak + 1 : 0; });
+  const board = g.leaderboard === false ? null : (g.students || []).map(t => ({ n: t.prenom || t.name, p: pts_(t.id), me: t.id === s.id })).sort((a, b) => b.p - a.p).slice(0, 5);
+  const qs = (g.questions || []), mine = qs.filter(q => q.sid === s.id).map(q => ({ at: q.at, text: q.text, answer: q.answer || '' })), faq = qs.filter(q => q.answer && q.faq).map(q => ({ text: q.text, answer: q.answer }));
+  const fbDone = Object.keys(g.fbBy || {}).filter(n => (g.fbBy[n] || []).indexOf(s.id) >= 0).map(Number);
+  return { ok: true, points: pts_(s.id), streak: streak, board: board, questions: mine, faq: faq, fbDone: fbDone, progress: (g.progress || {})[s.id] || null,
+    trainee: { name: s.name, prenom: s.prenom || '', id: s.id }, group: { id: g.id, code: g.code, filiere: g.filiere, module: g.module, room: g.room || '', time: g.time || '', color: g.color || '#1F7A80', etab: etabName_(data, g) },
     teacher: (data.trainer || {}).nom || '', sessions: sessions, tests: tests, absences: held.filter(x => (x.absents || []).indexOf(s.id) >= 0).length, held: held.length,
     badges: ((g.badges || {})[s.id] || []).map(b => b.b), participation: (g.participation || {})[s.id] || 0, updated: data.updated || '' };
 }
@@ -242,6 +263,11 @@ function hwSubmit_(body) {
     g.hwSubs = g.hwSubs || {}; const list = g.hwSubs[x.n] = g.hwSubs[x.n] || {};
     if (list[s.id]) return { error: 'done' };
     const ans = Array.isArray(body.ans) ? body.ans.slice(0, 60).map(a => typeof a === 'string' ? a.slice(0, 4000) : a) : [];
+    ans.forEach((a, i) => { if (a && typeof a === 'object' && a.photo) {
+      const stamp = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyyMMdd-HHmmss'), folder = DriveApp.getFolderById(IDS.inbox);
+      const f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(a.photo), 'image/jpeg', stamp + '-' + g.code + '-S' + x.n + '-' + s.name + '.jpg'));
+      folder.createFile(stamp + '-message.json', JSON.stringify({ at: new Date().toISOString(), kind: 'hwphoto', text: g.code + ' S' + x.n + ' homework: writing sent as a photo by ' + s.name + ' (' + s.id + '), item ' + (i + 1) + '. Mark it (/' + ((x.hw.items[i] || {}).pts || 5) + ') and set hwSubs wMark + wNote with wPending true.', group: g.id, session: x.n, name: f.getName(), file: f.getName() }, null, 1), 'application/json');
+      ans[i] = { photoId: f.getId() }; } });
     const r = hwScore_(x.hw, ans), today = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd');
     const wMax = (x.hw.items || []).filter(it => it.t === 'write').reduce((t, it) => t + (+it.pts || 0), 0);
     list[s.id] = { at: new Date().toISOString(), ans: ans, score: r.score, max: r.max, marks: r.marks, late: !!(x.hw.due && today > x.hw.due), wMax: wMax || null };
@@ -251,3 +277,85 @@ function hwSubmit_(body) {
   });
 }
 function etabName_(data, g) { const e = (data.etabs || []).filter(x => x.id === g.etab)[0]; return e ? e.name : 'ISTA Aït Melloul'; }
+
+/* ---------- v6 ---------- */
+const CACHE_ = () => CacheService.getScriptCache();
+function token_() { return Utilities.getUuid().replace(/-/g, '').slice(0, 20); }
+function tokOf_(t) { const v = t && CACHE_().get('tok:' + t); return v ? JSON.parse(v) : null; }
+/* live quiz: the teacher's app sets the state; phones poll it (cache only, hub.json is not touched) */
+function liveSet_(b) {
+  const c = CACHE_(), g = String(b.g || '');
+  if (b.roster) c.put('roster:' + g, JSON.stringify(b.roster), 21600);
+  if (b.state) c.put('live:' + g, JSON.stringify(b.state), 21600); else c.remove('live:' + g);
+  if (b.state && b.correct != null) c.put('livec:' + g + ':' + b.state.id + ':' + b.state.i, String(b.correct), 21600);
+  if (b.state && b.scores) { const m = {}; Object.keys(b.scores).forEach(sid => { m['ls:' + g + ':' + b.state.id + ':' + sid] = String(b.scores[sid]); }); c.putAll(m, 21600); }
+  return { ok: true };
+}
+function livePoll_(p) {
+  const c = CACHE_(), tk = tokOf_(p.tok), g = tk ? tk.g : String(p.g || ''), st = c.get('live:' + g); if (!st) return { live: false, joined: !!tk };
+  const s = JSON.parse(st), out = { live: true, joined: !!tk, state: s };
+  if (tk && s.id) { const a = c.get('la:' + g + ':' + s.id + ':' + s.i + ':' + tk.sid); out.mine = a == null ? null : +a;
+    if (!s.open) { const cc = c.get('livec:' + g + ':' + s.id + ':' + s.i); out.correct = cc == null ? null : +cc; }
+    const sc = c.get('ls:' + g + ':' + s.id + ':' + tk.sid); out.score = sc ? +sc : 0; }
+  return out;
+}
+function liveRes_(p) {
+  const c = CACHE_(), g = String(p.g), roster = JSON.parse(c.get('roster:' + g) || '[]'), pre = ':' + g + ':' + p.id + ':' + p.i + ':';
+  const keys = roster.map(sid => 'la' + pre + sid).concat(roster.map(sid => 'lp' + pre + sid)), got = c.getAll(keys), ans = {}, pts = {};
+  roster.forEach(sid => { const v = got['la' + pre + sid]; if (v != null) { ans[sid] = +v; pts[sid] = +(got['lp' + pre + sid] || 500); } });
+  return { ok: true, ans: ans, pts: pts };
+}
+function traineePost_(b) {
+  const c = CACHE_();
+  if (b.action === 'liveans') {
+    const tk = tokOf_(b.tok); if (!tk) return { error: 'join' }; const st = c.get('live:' + tk.g); if (!st) return { error: 'closed' };
+    const s = JSON.parse(st); if (!s.open || s.id !== b.id || s.i !== +b.i) return { error: 'closed' };
+    const k = 'la:' + tk.g + ':' + s.id + ':' + s.i + ':' + tk.sid; if (c.get(k) != null) return { ok: true, again: true };
+    c.put(k, String(+b.a), 21600);
+    // speed points: 1000 max, down to 500 for the slowest
+    const el = Math.max(0, Date.now() - (s.t || Date.now())), lim = (s.sec || 20) * 1000, pts = Math.round(1000 - 500 * Math.min(1, el / lim));
+    c.put('lp:' + tk.g + ':' + s.id + ':' + s.i + ':' + tk.sid, String(pts), 21600);
+    return { ok: true };
+  }
+  return withLock_(() => {
+    const data = read_(), id = identify_(data, b); if (id.error) return { error: id.error === 'wait' ? 'wait' : 'code' };
+    const g = id.g, s = id.s;
+    if (b.action === 'livejoin') { const t = token_(); c.put('tok:' + t, JSON.stringify({ g: g.id, sid: s.id, name: s.prenom || s.name }), 21600); return { ok: true, tok: t, g: g.id }; }
+    if (b.action === 'ask') { const txt = String(b.text || '').trim().slice(0, 800); if (txt.length < 3) return { error: 'empty' };
+      g.questions = g.questions || []; if (g.questions.filter(q => q.sid === s.id && !q.answer).length >= 5) return { error: 'many' };
+      g.questions.push({ id: 'q' + Date.now().toString(36), sid: s.id, at: new Date().toISOString(), text: txt, n: +b.n || null }); write_(data); return { ok: true }; }
+    if (b.action === 'fb') { const n = +b.n, by = (g.fbBy = g.fbBy || {}), done = by[n] = by[n] || []; if (done.indexOf(s.id) >= 0) return { ok: true, again: true };
+      done.push(s.id); const f = (g.fb = g.fb || {}), x = f[n] = f[n] || { c: {}, hard: {}, comments: [] }; const cl = Math.max(1, Math.min(5, +b.clarity || 3)); x.c[cl] = (x.c[cl] || 0) + 1;
+      if (b.hard) x.hard[String(b.hard).slice(0, 20)] = (x.hard[String(b.hard).slice(0, 20)] || 0) + 1; if (b.comment) x.comments.push(String(b.comment).slice(0, 300)); write_(data); return { ok: true }; }
+    if (b.action === 'progress') { g.progress = g.progress || {}; g.progress[s.id] = { known: +b.known || 0, total: +b.total || 0, streak: +b.streak || 0, at: new Date().toISOString() }; write_(data); return { ok: true }; }
+    return { error: 'unknown' };
+  });
+}
+/* lesson edited in the app's viewer: new file in lessons, old one trashed */
+function saveLesson_(b) {
+  const f = DriveApp.getFolderById(IDS.lessons).createFile(Utilities.newBlob(b.content, 'text/html', b.name || 'lesson.html'));
+  if (b.old) try { const o = DriveApp.getFileById(b.old); if (inHub_(o)) o.setTrashed(true); } catch (e) { }
+  return { ok: true, id: f.getId() };
+}
+function restore_(b) {
+  return withLock_(() => { const f = DriveApp.getFileById(b.id); if (!inHub_(f)) return { error: 'forbidden' };
+    const cur = read_(); DriveApp.getFolderById(IDS.backups).createFile('before-restore-' + Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyyMMdd-HHmmss') + '.json', JSON.stringify(cur), 'application/json');
+    const data = JSON.parse(f.getBlob().getDataAsString('UTF-8')); data.updated = new Date().toISOString(); dataFile_().setContent(JSON.stringify(data, null, 1)); return { ok: true, data: data }; });
+}
+function asset_(b) {
+  const f = DriveApp.getFolderById(IDS.assets).createFile(Utilities.newBlob(Utilities.base64Decode(b.base64), b.mime || 'image/jpeg', b.name || 'photo.jpg'));
+  return withLock_(() => { const data = read_(); const old = (data.trainer || {})[b.field]; data.trainer = data.trainer || {}; data.trainer[b.field] = f.getId(); write_(data);
+    if (old) try { DriveApp.getFileById(old).setTrashed(true); } catch (e) { } return { ok: true, id: f.getId() }; });
+}
+/* read-only course link for a colleague: lessons and course map of one group, no trainee data */
+function shareOf_(p) { const data = read_(), sh = (data.shares || []).filter(x => x.token === String(p.t || '') && x.on !== false)[0]; if (!sh) return null; const g = (data.groups || []).filter(x => x.id === sh.gid)[0]; return g ? { data: data, g: g } : null; }
+function share_(p) {
+  const x = shareOf_(p); if (!x) return { error: 'link' }; const g = x.g;
+  return { ok: true, teacher: (x.data.trainer || {}).nom || '', group: { code: g.code, filiere: g.filiere, module: g.module, niveau: g.niveau, color: g.color },
+    courseMap: g.courseMap && g.courseMap.fileId ? g.courseMap.fileId : null,
+    sessions: (g.sessions || []).map(s => ({ n: s.n, title: s.title, objective: s.objective || '', lesson: s.lessonFileId || null, summary: s.summary || null, recap: s.recap || null })) };
+}
+function shareFile_(p) {
+  const x = shareOf_(p); if (!x) return { error: 'link' }; const g = x.g, ok = (g.sessions || []).some(s => s.lessonFileId === p.id) || (g.courseMap && g.courseMap.fileId === p.id);
+  if (!ok) return { error: 'forbidden' }; const f = DriveApp.getFileById(p.id); return { name: f.getName(), content: f.getBlob().getDataAsString('UTF-8') };
+}

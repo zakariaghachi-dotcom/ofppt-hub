@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '2.9.0';
+const APP_VERSION = '3.0.0';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -280,7 +280,11 @@ function reminderList() {
   const at = (date, time) => { const d = parseD(date); if (!d) return null; const [h, m] = (time || '07:30').split(':').map(Number); d.setHours(h, m || 0, 0, 0); return d; };
   for (const g of DATA.groups) for (const s of g.sessions) if (!s.doneDate && s.plannedDate) {
     const d = at(s.plannedDate, s.plannedTime); if (!d) continue; if (s.plannedTime) d.setMinutes(d.getMinutes() - 30);
-    if (d > new Date()) out.push({ id: id++, title: `${g.code} · Session ${s.n}${s.plannedTime ? ' at ' + s.plannedTime : ' today'}${s.room ? ' · room ' + s.room : ''}`, body: s.title, at: d });
+    if (d > new Date()) out.push({ id: id++, title: `${g.code} · Session ${s.n}${s.plannedTime ? ' at ' + s.plannedTime : ' today'}${s.room ? ' · room ' + s.room : ''}`, body: s.title + (s.lessonFileId ? ' · lesson ready ✓' : ' · no lesson yet'), at: d });
+  }
+  for (const g of DATA.groups) for (const s of g.sessions) if (!s.doneDate && s.plannedDate) {
+    const st = String(s.plannedTime || g.time || '13:30').match(/(\d{1,2}):(\d{2})/), d = at(s.plannedDate, st ? `${st[1]}:${st[2]}` : '13:30'); if (!d) continue;
+    d.setMinutes(d.getMinutes() + Math.round((s.hours || 5) * 60) + 60); if (d > new Date()) out.push({ id: id++, title: `${g.code} · S${s.n}: report not done yet`, body: 'Tap to mark the session done (absents, late) or speak your report.', at: d });
   }
   for (const x of deadlines()) { const d = at(x.due, '09:00'); if (d) { d.setDate(d.getDate() - 1); if (d > new Date()) out.push({ id: id++, title: `${x.g.code} · due tomorrow`, body: x.text, at: d }); } }
   return out.slice(0, 60);

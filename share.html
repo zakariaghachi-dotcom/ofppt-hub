@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1F7A80">
+<title>English course · shared</title><link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#EEF4F7;--card:#fff;--ink:#14233A;--faint:#7B8A9C;--tint:#E3EEF1;--teal:#1F7A80;--line:#E2EAEE}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px}h1{margin:4px 0}.sub{color:var(--faint);font-size:13px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:10px 0;box-shadow:0 1px 2px rgba(20,35,58,.06),0 6px 20px rgba(20,35,58,.06)}
+.row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.row:first-child{border:0}.n{width:40px;height:40px;border-radius:12px;background:var(--tint);display:grid;place-items:center;font-weight:700;color:var(--teal);flex:none}.t{flex:1}
+button{font:inherit;font-weight:600;border:0;border-radius:12px;padding:9px 14px;background:var(--teal);color:#fff;cursor:pointer}button.alt{background:var(--tint);color:var(--ink)}
+.viewer{position:fixed;inset:0;background:#0008;display:flex;flex-direction:column}.viewer[hidden]{display:none}.vbar{display:flex;gap:8px;align-items:center;background:var(--teal);color:#fff;padding:8px 12px}.vbar span{flex:1;font-weight:600}.viewer iframe{flex:1;border:0;background:#fff}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="card">Loading…</div></div>
+<div class="viewer" id="viewer" hidden><div class="vbar"><span id="vt"></span><button class="alt" id="vx">Close</button></div><iframe id="vf" title="Lesson"></iframe></div>
+<script>
+'use strict';
+/* read-only course shared by the teacher: share.html#a=<script url>&t=<token>. No trainee data. */
+const $ = s => document.querySelector(s), esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const H = new URLSearchParams(location.hash.slice(1)), api = H.get('a'), tok = H.get('t');
+async function get(q) { return (await fetch(`${api}?${new URLSearchParams(q)}`)).json(); }
+async function open_(id, title) { $('#vt').textContent = 'Loading…'; $('#viewer').hidden = false; try { const j = await get({ action: 'sharefile', t: tok, id }); if (j.error) throw 0; $('#vf').srcdoc = j.content; $('#vt').textContent = title; } catch { $('#vt').textContent = 'Not available'; } }
+$('#vx').onclick = () => { $('#viewer').hidden = true; $('#vf').srcdoc = ''; };
+(async () => {
+  if (!api || !tok) { $('#app').innerHTML = '<div class="card">This link is incomplete.</div>'; return; }
+  try {
+    const j = await get({ action: 'share', t: tok }); if (j.error) throw 0; document.documentElement.style.setProperty('--teal', j.group.color || '#1F7A80');
+    $('#app').innerHTML = `<div class="sub">Shared by ${esc(j.teacher)} · read only</div><h1>${esc(j.group.code)} · English</h1><div class="sub">${esc(j.group.filiere || '')} · ${esc(j.group.module || '')}</div>
+      ${j.courseMap ? `<div class="card"><button data-id="${esc(j.courseMap)}" data-t="Course map">Open the course map</button></div>` : ''}
+      <div class="card">${j.sessions.map(s => `<div class="row"><span class="n">S${s.n}</span><span class="t"><b>${esc(s.title)}</b><div class="sub">${esc(s.objective)}</div>${s.summary && s.summary.grammar ? `<div class="sub">Grammar: ${esc(s.summary.grammar.title)}</div>` : ''}</span>${s.lesson ? `<button data-id="${esc(s.lesson)}" data-t="S${s.n} · ${esc(s.title)}">Open lesson</button>` : '<span class="sub">coming</span>'}</div>`).join('')}</div>`;
+  } catch { $('#app').innerHTML = '<div class="card">This link is not active (or no connection).</div>'; }
+})();
+document.addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) open_(b.dataset.id, b.dataset.t); });
+</script>
+</body>
+</html>

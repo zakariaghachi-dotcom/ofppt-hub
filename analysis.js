@@ -231,7 +231,7 @@ function showPick() {
   const s = pool[Math.floor(Math.random() * pool.length)]; PICK.last = s.id; PICK.used.add(s.id);
   let el = $('#vpick'); if (!el) { el = document.createElement('div'); el.id = 'vpick'; el.className = 'vpick'; document.body.appendChild(el); }
   const pts = (g.participation || {})[s.id] || 0;
-  el.innerHTML = `<div class="sub">${esc(g.code)} · picked</div><div class="vpname">${esc(s.name)}</div><div class="actions center"><button class="primary" data-act="part" data-g="${esc(g.id)}" data-s="${esc(s.id)}" data-v="1" id="vpPlus">+1 participation${pts ? ` · ${pts}` : ''}</button><button id="vpAgain">${ic('dice')} Again</button><button id="vpClose" aria-label="Close">${ic('x')}</button></div>`;
+  el.innerHTML = `<div class="sub">${esc(g.code)} · picked</div><div class="vpname">${esc(s.name)}</div>${typeof seatOf === 'function' && seatOf(g, s.id) ? `<div class="sub">${esc(seatOf(g, s.id))}</div>` : ''}<div class="actions center"><button class="primary" data-act="part" data-g="${esc(g.id)}" data-s="${esc(s.id)}" data-v="1" id="vpPlus">+1 participation${pts ? ` · ${pts}` : ''}</button><button id="vpAgain">${ic('dice')} Again</button><button id="vpClose" aria-label="Close">${ic('x')}</button></div>`;
   el.querySelector('#vpAgain').onclick = showPick; el.querySelector('#vpClose').onclick = () => el.remove();
   el.querySelector('#vpPlus').addEventListener('click', () => setTimeout(() => { const b = $('#vpPlus'); if (b) { b.textContent = '+1 ✓'; b.disabled = true; } }, 0));
 }
