@@ -19,8 +19,16 @@ h1{font-size:24px;margin:4px 0 2px}h2{font-size:18px;margin:22px 0 8px}h3{margin
 .badge.ok{background:var(--greenbg);color:var(--green)}.badge.bad{background:var(--redbg);color:var(--red)}.badge.warn{background:var(--orangebg);color:var(--orange)}
 button,.btn{font:inherit;font-weight:600;border:0;border-radius:12px;padding:10px 14px;background:var(--tint);color:var(--ink);cursor:pointer}
 button.primary{background:var(--teal);color:#fff}input{font:inherit;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-transform:uppercase;letter-spacing:2px;text-align:center;font-size:22px}
-.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px rgba(0,0,0,.08)}
-.tabs button{background:none;flex:1;max-width:160px;color:var(--faint)}.tabs button.on{color:var(--teal);background:var(--tint)}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);display:flex;justify-content:center;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px rgba(0,0,0,.08)}
+.tabs button{background:none;flex:1;max-width:130px;color:var(--faint);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:12px;position:relative}.tabs button svg{width:24px;height:24px}.tabs button.on{color:var(--teal);background:var(--tint)}.tabs .dot{position:absolute;top:2px;right:calc(50% - 20px);background:var(--orange);color:#fff;border-radius:999px;font-size:10px;min-width:17px;height:17px;display:grid;place-items:center;padding:0 4px}
+.ico{width:20px;height:20px;flex:none}.iconbtn{width:42px;height:42px;padding:0;display:grid;place-items:center;border-radius:12px}
+.hero{background:var(--teal);background:linear-gradient(135deg,var(--teal),color-mix(in srgb,var(--teal) 72%,#000));color:#fff;border-radius:22px;padding:18px;margin:4px 0 12px}.hero .sub{color:rgba(255,255,255,.8)}.hero h1{margin:2px 0;font-size:26px}.hero .top{align-items:flex-start}.hero .iconbtn{background:rgba(255,255,255,.18);color:#fff}
+.todo{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer;color:inherit;text-decoration:none;width:100%;background:none;border-radius:0;text-align:left;font-weight:500}.todo:first-child{border-top:0}.todo .ti{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--tint);color:var(--teal)}.todo .ti.o{background:var(--orangebg);color:var(--orange)}.todo .tt{flex:1}.todo .tt b{display:block}.todo .chev{color:var(--faint)}
+.tiles{display:grid;gap:10px}.tile{display:flex;gap:14px;align-items:center;text-align:left;padding:16px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);width:100%;font-weight:500}.tile .ti{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--tint);color:var(--teal);flex:none}.tile b{display:block;font-size:17px}
+.backbar{display:flex;align-items:center;gap:8px;margin:0 0 6px}.backbar button{display:flex;align-items:center;gap:4px}
+.dob{display:grid;grid-template-columns:1fr 1.4fr 1.2fr;gap:8px}select{font:inherit;width:100%;padding:12px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+.login{max-width:440px;margin:4vh auto 0}.login .logo{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:6px}.login .logo img{height:48px}.help{font-size:13px;color:var(--soft);background:var(--tint);border-radius:12px;padding:10px 12px;margin-top:10px}
+.wrap.sub-view{padding-bottom:30px}.spin svg{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}.row .n{width:36px;height:36px;border-radius:10px;background:var(--tint);display:grid;place-items:center;font-weight:700;color:var(--teal);flex:none}.row .t{flex:1}
 .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpi{background:var(--card);border-radius:16px;padding:12px;box-shadow:var(--shadow)}.kpi b{display:block;font-size:22px}.kpi span{font-size:12px;color:var(--faint)}
 .voc{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.flip{background:var(--tint);border-radius:14px;padding:12px;cursor:pointer;min-height:84px}.flip .fr{display:none;color:var(--soft);font-size:14px}.flip.on .fr{display:block}.flip b{color:var(--teal)}
@@ -31,7 +39,7 @@ button.primary{background:var(--teal);color:#fff}input{font:inherit;width:100%;p
 input.plain{text-transform:none;letter-spacing:0;text-align:left;font-size:17px}label.l{display:block;text-align:left;font-weight:600;font-size:14px;margin:12px 0 4px}
 textarea{font:inherit;width:100%;min-height:150px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 .opt.sel{background:var(--teal);color:#fff}.item{border-top:1px solid var(--line);padding:14px 0}.item:first-child{border-top:0}.kind{font-size:12px;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.5px}
-.listen{display:flex;gap:8px;margin:8px 0}.sticky{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));margin-top:10px}
+.listen{display:flex;gap:8px;margin:8px 0}.sticky{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom));margin-top:10px}
 .hwrow{display:flex;gap:10px;align-items:center}.hwrow .t{flex:1}
 .sum h2{color:var(--teal);font-size:17px;border-bottom:2px solid var(--tint);padding-bottom:4px}.sum table{width:100%;border-collapse:collapse;font-size:14px}.sum td,.sum th{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.sum th{background:var(--tint)}
 .sum .ex{background:var(--tint);border-radius:10px;padding:8px 12px;margin:4px 0}.sumbar{display:flex;gap:8px;margin:10px 0}
@@ -51,6 +59,9 @@ textarea{font:inherit;width:100%;min-height:150px;padding:12px;border-radius:12p
 const $ = s => document.querySelector(s), esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }, del: k => localStorage.removeItem(k) };
 const fmt = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+const SVG = { home: '<path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/>', book: '<path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/>', clip: '<path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z"/><path d="M9 14l2 2l4 -4"/>', bulb: '<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/>', user: '<path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/>', chev: '<path d="M9 6l6 6l-6 6"/>', back: '<path d="M15 6l-6 6l6 6"/>', refresh: '<path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>', moon: '<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/>', bolt: '<path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11"/>', phone: '<path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2"/>', star: '<path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>', cards: '<path d="M3.604 7.197l7.138 -3.109a.96 .96 0 0 1 1.27 .527l4.924 11.902a1 1 0 0 1 -.514 1.304l-7.137 3.109a.96 .96 0 0 1 -1.271 -.527l-4.924 -11.903a1 1 0 0 1 .514 -1.304z"/><path d="M15 4h1a1 1 0 0 1 1 1v3.5"/><path d="M20 6c.264 .112 .52 .217 .768 .315a1 1 0 0 1 .53 1.311l-2.298 5.374"/>', mic: '<path d="M9 2m0 3a3 3 0 0 1 3 -3h0a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3h0a3 3 0 0 1 -3 -3z"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M8 21l8 0"/><path d="M12 17l0 4"/>', quiz: '<path d="M8 9h8"/><path d="M8 13h6"/><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z"/>', smile: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10l.01 0"/><path d="M15 10l.01 0"/><path d="M9.5 15a3.5 3.5 0 0 0 5 0"/>', cal: '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/>', target: '<path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>' };
+const si = (n, c = 'ico') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SVG[n] || ''}</svg>`;
+const backBar = (label = 'Back') => `<div class="backbar"><button data-back>${si('back')} ${label}</button></div>`;
 const BADGE = { speaker: 'Active speaker', team: 'Team player', idea: 'Great idea', helper: 'Helped a peer', effort: 'Great effort' };
 /* link (or QR code) from the teacher: student.html#a=<script url>. Sign in: full name + date of birth (old personal codes still work). */
 const H = new URLSearchParams(location.hash.slice(1));
@@ -69,11 +80,16 @@ async function load() {
 }
 function login() {
   const api = LS.get('st.api');
-  if (!api) return `<div class="card center"><h1>My English class</h1><p>Scan the QR code in your classroom or open the link your teacher shared. It connects this page to your class.</p></div>`;
-  return `<div class="card"><h1 class="center">My English class</h1><p class="sub center">Sign in with your full name and your date of birth.</p><form id="cf">
-    <label class="l" for="fname">Full name</label><input class="plain" id="fname" autocomplete="name" placeholder="e.g. Imane ABDI" required>
-    <label class="l" for="dob">Date of birth</label><input class="plain" id="dob" type="date" required>
-    <p class="err">${esc(err)}</p><button class="primary" style="width:100%">Open my page</button></form></div>`;
+  const head = `<div class="logo"><img src="icons/ofppt.png" alt="OFPPT"><div><h1 style="margin:0">My English class</h1><div class="sub">Lessons · homework · marks</div></div></div>`;
+  if (!api) return `<div class="login card center">${head}<p>Scan the <b>QR code</b> in your classroom, or open the link your teacher shared on WhatsApp.</p></div>`;
+  const y0 = new Date().getFullYear() - 14, M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], pre = LS.get('st.last', {});
+  return `<div class="login card">${head}<form id="cf">
+    <label class="l" for="fname">Your full name</label><input class="plain" id="fname" autocomplete="name" placeholder="e.g. Imane Abdi" value="${esc(pre.name || '')}" required>
+    <label class="l">Your date of birth</label><div class="dob"><select id="dd" aria-label="Day" required><option value="">Day</option>${Array.from({ length: 31 }, (_, i) => `<option ${pre.d == i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
+      <select id="dm" aria-label="Month" required><option value="">Month</option>${M.map((m, i) => `<option value="${i + 1}" ${pre.m == i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select>
+      <select id="dy" aria-label="Year" required><option value="">Year</option>${Array.from({ length: 45 }, (_, i) => y0 - i).map(y => `<option ${pre.y == y ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
+    ${err ? `<p class="err">${esc(err)}</p>` : ''}<button class="primary" style="width:100%;margin-top:14px;padding:14px">Open my page</button>
+    <div class="help">Write your name as on your OFPPT card (any order). Your date of birth is also at the start of your CEF number: 2008<b>05</b><b>04</b>… = 4 May 2008.</div></form></div>`;
 }
 /* my marks: published tests (/20 or /40), average /20, homework quizzes */
 const RUB = { content: 'Content', organisation: 'Organisation & time', language: 'Grammar & vocabulary', delivery: 'Voice & fluency', nonverbal: 'Body language & notes' };
@@ -84,28 +100,43 @@ function myMarks() {
   const hwAvg = hw.length ? Math.round(hw.reduce((a, s) => a + s.hwSub.score / s.hwSub.max, 0) / hw.length * 100) : null;
   return `<h2>My marks</h2><div class="card">
     ${pub.map(t => `<div class="row"><span class="n" style="font-size:12px">${esc(t.type)}</span><span class="t"><b>${t.format === 'Oral' ? 'Oral presentation' : 'Written test'}</b><div class="sub">${esc(fmt(t.date))}</div>
-      ${t.rubric ? `<div class="sub" style="margin-top:4px">${Object.keys(RUB).filter(k => t.rubric[k] != null).map(k => `${RUB[k]}: <b>${t.rubric[k]}/4</b>`).join(' · ')}</div>` : ''}${t.feedback ? `<div class="why">${esc(t.feedback)}</div>` : ''}</span>
+      ${t.rubric ? `<div class="sub" style="margin-top:4px">${Object.keys(RUB).filter(k => t.rubric[k] != null).map(k => `<div>${RUB[k]}: <b>${t.rubric[k]}/4</b></div>`).join('')}</div>` : ''}${t.feedback ? `<div class="why">${esc(t.feedback)}</div>` : ''}</span>
       <span class="badge ${t.absent && t.mark == null ? '' : +t.mark >= t.max / 2 ? 'ok' : 'bad'}" style="font-size:16px">${t.absent && t.mark == null ? 'Absent' : `${esc(t.mark)} / ${t.max}`}</span></div>`).join('')}
     ${D.tests.filter(t => !t.published).map(t => `<div class="row"><span class="n" style="font-size:12px">${esc(t.type)}</span><span class="t sub">${t.date && t.date <= today() ? 'Mark not published yet' : 'Coming ' + esc(fmt(t.date))}</span></div>`).join('')}
-    <div class="kpis" style="margin-top:10px"><div class="kpi"><span>My average</span><b>${avg == null ? '—' : avg.toFixed(2)}<small style="font-size:13px"> /20</small></b></div><div class="kpi"><span>Homework</span><b>${hwAvg == null ? '—' : hwAvg + '%'}</b></div><div class="kpi"><span>Homework done</span><b>${hw.length}/${D.sessions.filter(s => s.hw).length}</b></div></div></div>`;
+    <div class="kpis" style="margin-top:10px;grid-template-columns:repeat(${hw.length ? 3 : 1},1fr)"><div class="kpi"><span>My average</span><b>${avg == null ? '—' : avg.toFixed(2)}<small style="font-size:13px"> /20</small></b></div>${hw.length ? `<div class="kpi"><span>Homework score</span><b>${hwAvg}%</b></div><div class="kpi"><span>Homework done</span><b>${hw.length}/${D.sessions.filter(s => s.hw && (s.hwSub || !s.hw.open || (s.hw.due && today() > s.hw.due))).length}</b></div>` : ''}</div></div>`;
+}
+function todoList() {
+  const out = [], next = D.sessions.find(s => !s.done), last = D.sessions.filter(s => s.done).slice(-1)[0];
+  for (const s of D.sessions.filter(x => x.hw && x.hw.open && !x.hwSub)) { const late = s.hw.due && today() > s.hw.due; out.push([late ? 'o' : '', 'clip', `Homework S${s.n}`, late ? 'Late — do it now' : s.hw.due ? 'Before ' + fmt(s.hw.due) : 'To do', `data-hw="${s.n}"`]); }
+  if (last && !(D.fbDone || []).includes(last.n) && !LS.get('st.fb.' + D.group.id + '.' + last.n)) out.push(['', 'smile', `S${last.n}: how clear was it?`, 'One minute · anonymous', 'data-tab="lessons"']);
+  const t = D.tests.find(x => !x.mark && x.date && x.date >= today()); if (t && t.topic) out.push(['o', 'target', `${t.type} oral: prepare your topic`, `${t.topic.t} · ${fmt(t.date)}`, 'data-tab="me"']);
+  const due = D.sessions.some(s => s.done) ? dueCards().length : 0; if (due) out.push(['', 'cards', `${due} words to revise`, 'Flashcards · 3 minutes', 'data-pm="cards" data-tab="practice"']);
+  if (!D.trainee.tel) out.push(['', 'phone', 'Add your WhatsApp number', 'For class messages from your teacher', 'data-tab="me"']);
+  if (next && next.date === today()) out.push(['o', 'bolt', 'Live quiz in class', 'Tap when your teacher says so', 'data-live']);
+  return out;
 }
 function vHome() {
-  const next = D.sessions.find(s => !s.done), att = D.held ? Math.round((D.held - D.absences) / D.held * 100) : null;
-  const tests = D.tests.map(t => `<div class="row"><span class="n" style="font-size:12px">${esc(t.type)}</span><span class="t"><b>${esc(t.type)} · ${t.format === 'Oral' ? 'Oral presentation' : 'Written test'}</b><div class="sub">${esc(fmt(t.date))} · covers ${esc(t.covers)}</div>
-    ${t.topic ? `<div style="margin-top:6px"><span class="badge warn">Your topic n° ${t.topic.n}</span> <b>${esc(t.topic.t)}</b>${t.talkMin ? ` <span class="sub">(${t.talkMin} min)</span>` : ''}<ol>${t.topic.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol></div>` : ''}
-    ${t.published && t.mark != null ? `<div style="margin-top:6px"><span class="badge ${t.mark >= t.max / 2 ? 'ok' : 'bad'}">Mark: ${esc(t.mark)} / ${t.max}</span>${t.feedback ? `<div class="why">${esc(t.feedback)}</div>` : ''}</div>` : ''}</span></div>`).join('');
-  return `<div class="top"><div class="grow"><div class="sub">${esc(D.group.etab)} · ${esc(D.group.code)}</div><h1>Hello ${esc(D.trainee.prenom || D.trainee.name)}</h1><div class="sub">${esc(D.group.module || 'English')} · ${esc(D.teacher)}</div></div><button id="theme" aria-label="Day or night">◐</button></div>
-  <div class="kpis" style="margin-top:14px"><div class="kpi"><span>Attendance</span><b>${att == null ? '—' : att + '%'}</b></div><div class="kpi"><span>Absences</span><b>${D.absences}</b></div><div class="kpi"><span>Badges</span><b>${D.badges.length}</b></div></div>
-  ${next ? `<div class="card"><div class="sub">Next session</div><h3>S${next.n} · ${esc(next.title)}</h3><div>${esc(fmt(next.date))}${D.group.time ? ' · ' + esc(D.group.time) : ''}${D.group.room ? ' · room ' + esc(D.group.room) : ''}</div>${next.objective ? `<div class="sub" style="margin-top:4px">${esc(next.objective)}</div>` : ''}</div>` : ''}
+  const next = D.sessions.find(s => !s.done), att = D.held ? Math.round((D.held - D.absences) / D.held * 100) : null, todo = todoList();
+  const pub = D.tests.filter(t => t.published && t.mark != null), avg = pub.length ? pub.reduce((a, t) => a + t.mark * 20 / t.max, 0) / pub.length : null;
+  const test = D.tests.find(t => t.date && t.date >= today() && t.mark == null);
+  return `<div class="hero"><div class="top"><div class="grow"><div class="sub">${esc(D.group.etab)} · ${esc(D.group.code)}</div><h1>Hello ${esc(D.trainee.prenom || D.trainee.name)} 👋</h1><div class="sub">English · ${esc(D.teacher)}</div></div><button class="iconbtn" id="refresh" aria-label="Refresh">${si('refresh')}</button></div></div>
+  <div class="kpis"><div class="kpi"><span>Attendance</span><b>${att == null ? '—' : att + '%'}</b></div><div class="kpi"><span>Average</span><b>${avg == null ? '—' : avg.toFixed(1)}<small style="font-size:12px">${avg == null ? '' : '/20'}</small></b></div><div class="kpi"><span>Points</span><b>${D.points || 0}${D.streak ? `<small style="font-size:12px"> 🔥${D.streak}</small>` : ''}</b></div></div>
+  <h2>To do</h2><div class="card">${todo.length ? todo.map(([c, i, t, sub, attr]) => `<button class="todo" ${attr}><span class="ti ${c}">${si(i)}</span><span class="tt"><b>${esc(t)}</b><span class="sub">${esc(sub)}</span></span><span class="chev">${si('chev')}</span></button>`).join('') : `<p class="sub" style="margin:0">Nothing to do — well done! 🎉</p>`}</div>
+  ${next ? `<h2>Next class</h2><div class="card"><div class="todo" style="cursor:default"><span class="ti">${si('cal')}</span><span class="tt"><b>${esc(fmt(next.date))}${D.group.time ? ' · ' + esc(D.group.time) : ''}</b><span class="sub">S${next.n} · ${esc(next.title)}${D.group.room ? ' · room ' + esc(D.group.room) : ''}</span></span></div>${next.objective ? `<p class="sub" style="margin:4px 0 0">${esc(next.objective)}</p>` : ''}</div>` : ''}
+  ${test ? `<h2>Next test</h2><div class="card"><button class="todo" data-tab="me"><span class="ti o">${si('target')}</span><span class="tt"><b>${esc(test.type)} · ${test.format === 'Oral' ? 'Oral presentation' : 'Written test'}</b><span class="sub">${esc(fmt(test.date))} · covers ${esc(test.covers)}</span></span><span class="chev">${si('chev')}</span></button></div>` : ''}
+  <button data-live style="width:100%;margin-top:14px;padding:12px;display:flex;justify-content:center;gap:8px;align-items:center">${si('bolt')} Join the live quiz</button>`;
+}
+function vMe() {
+  const tests = D.tests.map(t => `<div class="row"><span class="n" style="font-size:12px">${esc(t.type)}</span><span class="t"><b>${t.format === 'Oral' ? 'Oral presentation' : 'Written test'}</b><div class="sub">${esc(fmt(t.date))} · covers ${esc(t.covers)}</div>
+    ${t.topic ? `<div style="margin-top:6px"><span class="badge warn">Your topic n° ${t.topic.n}</span> <b>${esc(t.topic.t)}</b>${t.talkMin ? ` <span class="sub">(${t.talkMin} min)</span>` : ''}<ol>${t.topic.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol></div>` : ''}</span></div>`).join('');
+  return `<div class="hero"><div class="top"><div class="grow"><div class="sub">${esc(D.group.code)} · ${esc(D.group.filiere || '')}</div><h1>${esc(D.trainee.name)}</h1><div class="sub">${D.held ? `${D.held - D.absences}/${D.held} sessions attended` : ''}${D.badges.length ? ' · ' + D.badges.length + ' badge(s)' : ''}</div></div><button class="iconbtn" id="theme" aria-label="Day or night">${si('moon')}</button></div></div>
   ${myMarks()}
-  <h2>Tests</h2><div class="card">${tests || '<p class="sub">No test yet.</p>'}</div>
-  <div class="kpis" style="margin-top:8px"><div class="kpi"><span>My points</span><b>${D.points || 0}</b></div><div class="kpi"><span>Homework streak</span><b>${D.streak || 0} 🔥</b></div><div class="kpi"><span>Words known</span><b>${(LS.get(fcKey(), {}).known || 0)}</b></div></div>
-  <button class="primary" data-live style="width:100%;margin-top:12px;padding:14px">⚡ Join the live quiz</button>
+  <h2>My tests</h2><div class="card">${tests || '<p class="sub">No test yet.</p>'}</div>
+  ${D.badges.length ? `<h2>My badges</h2><div class="card">${D.badges.map(b => `<span class="badge ok" style="margin:3px">${si('star', 'ico')} ${esc(BADGE[b] || b)}</span>`).join('')}</div>` : ''}
   <h2>My WhatsApp number</h2><div class="card"><form id="telf"><p class="sub" style="margin-top:0">${D.trainee.tel ? 'Saved: <b>' + esc(D.trainee.tel) + '</b>. You can change it.' : 'Add your number so your teacher can send you class messages (homework, tests, absences). Only your teacher sees it.'}</p><input class="plain" id="telin" type="tel" inputmode="tel" placeholder="06 12 34 56 78" value="${esc(D.trainee.tel || '')}"><button class="primary" style="width:100%;margin-top:8px">${D.trainee.tel ? 'Update my number' : 'Save my number'}</button></form></div>
   <h2>Ask my teacher</h2><div class="card"><form id="askf"><textarea id="askt" placeholder="Your question about the lessons, homework or tests…" style="min-height:90px"></textarea><button class="primary" style="width:100%;margin-top:8px">Send my question</button></form>
     ${(D.questions || []).slice().reverse().map(q => `<div class="qa"><div><b>Me:</b> ${esc(q.text)}</div><div class="a">${q.answer ? '<b>Teacher:</b> ' + esc(q.answer) : '<span class="sub">Waiting for an answer…</span>'}</div></div>`).join('')}</div>
   ${(D.faq || []).length ? `<h2>Questions from the class</h2><div class="card">${D.faq.map(q => `<div class="qa"><div><b>Q:</b> ${esc(q.text)}</div><div class="a"><b>A:</b> ${esc(q.answer)}</div></div>`).join('')}</div>` : ''}
-  ${D.badges.length ? `<h2>My badges</h2><div class="card">${D.badges.map(b => `<span class="badge ok" style="margin:3px">${esc(BADGE[b] || b)}</span>`).join('')}</div>` : ''}
   <p class="sub center">Updated ${D.updated ? new Date(D.updated).toLocaleString('en-GB') : ''} · <a href="#" id="out">Log out</a></p>`;
 }
 function vLessons() {
@@ -121,7 +152,7 @@ function vLessons() {
 }
 function vSummary(s) {
   const r = s.recap || {}, m = s.summary || {}, g = m.grammar || (r.grammar ? { title: r.grammar } : null);
-  return `<div class="sumbar noprint"><button data-back>‹ Back</button><button class="primary" data-print>Download (PDF)</button></div>
+  return `<div class="sumbar noprint"><button data-back>${si('back')} Back</button><button class="primary" data-print>Download (PDF)</button></div>
   <div class="card sum"><div class="sub">${esc(D.group.etab)} · ${esc(D.group.code)} · ${esc(D.group.module || 'English')} · ${esc(D.teacher)}</div><h1>S${s.n} · ${esc(s.title)}</h1><div class="sub">${esc(fmt(s.date))} · ${esc(D.trainee.name)}</div>
   ${(m.objectives || []).length || s.objective ? `<h2>What I learned</h2>${(m.objectives || []).length ? `<ul>${m.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : `<p>${esc(s.objective)}</p>`}` : ''}
   ${(r.vocab || []).length ? `<h2>Key words</h2><table><tr><th>English</th><th>Français</th><th>Example</th></tr>${r.vocab.map(v => `<tr><td><b>${esc(v.term)}</b></td><td>${esc(v.fr)}</td><td>${esc(v.ex || '')}</td></tr>`).join('')}</table>` : ''}
@@ -157,7 +188,7 @@ function vDoHw(s) {
     if (it.t === 'write') return `<div class="item">${head}<div class="q">${esc(it.prompt)}</div><div class="sub">At least ${it.min || 40} words${it.pts ? ` · ${it.pts} points` : ''}</div>${a && typeof a === 'object' ? `<div class="badge ok">📷 Photo of my writing ${done ? 'sent' : 'ready'}</div>${done ? '' : ` <button data-unphoto="${i}">Remove</button>`}` : `<textarea data-write="${i}" ${done ? 'disabled' : ''}>${esc(a || '')}</textarea><div class="sub" id="wc${i}">${words(a)} words</div>${done ? '' : `<label class="btn" style="display:inline-block;margin-top:6px">📷 Or send a photo of my writing<input type="file" accept="image/*" capture="environment" data-photo="${i}" hidden></label>`}`}
       ${done ? `<div class="why">${res.wMark != null ? `<span class="badge ok">Teacher's mark: ${res.wMark}/${res.wMax || it.pts || ''}</span> ${esc(res.wNote || '')}` : 'Your teacher will mark your writing.'}</div>` : ''}</div>`;
     return ''; }).join('');
-  return `<div class="sumbar"><button data-back>‹ Back</button></div><div class="sub">S${s.n} · Homework${hw.due ? ` · by ${esc(fmt(hw.due))}` : ''}</div><h1>${esc(hw.title || s.title)}</h1>
+  return `${backBar()}<div class="sub">S${s.n} · Homework${hw.due ? ` · by ${esc(fmt(hw.due))}` : ''}</div><h1>${esc(hw.title || s.title)}</h1>
   ${done ? `<div class="card center"><div class="sub">Your score${res.late ? ' (late)' : ''}</div><div style="font-size:44px;font-weight:800;color:var(--teal)">${res.score}/${res.max}</div>${res.wMax ? `<div class="sub">+ writing ${res.wMark != null ? res.wMark : '…'}/${res.wMax}</div>` : ''}</div>` : ''}
   <div class="card">${items}</div>
   ${done ? '' : `<div class="sticky"><button class="primary" data-submit="${s.n}" style="width:100%;padding:14px" ${busy ? 'disabled' : ''}>${busy ? 'Sending…' : 'Send my homework'}</button></div>`}`;
@@ -209,7 +240,7 @@ async function pollLive() {
 }
 function vLive() {
   const L = live || {}, s = L.state;
-  const top = `<div class="sumbar"><button data-back>‹ Leave</button><span class="sub" style="align-self:center">${L.score ? 'My score: ' + L.score : ''}</span></div>`;
+  const top = `<div class="sumbar"><button data-back>${si('back')} Leave</button><span class="sub" style="align-self:center">${L.score ? 'My score: ' + L.score : ''}</span></div>`;
   if (L.err) return top + `<div class="card center err">${esc(L.err)}</div>`;
   if (!L.live || !s) return top + `<div class="card center livebox"><h2>Waiting for the teacher…</h2><p class="sub">The questions appear here. Keep this page open.</p></div>`;
   if (!s.q) return top + `<div class="card center livebox"><h2>${esc(s.msg || 'Get ready!')}</h2></div>`;
@@ -233,7 +264,11 @@ function vPractice() {
   if (!done.length) return `<h1>Practice</h1><div class="card sub">Practice questions appear after your first session.</div>`;
   if (pmode === 'cards') return vCards();
   if (pmode === 'say') return vSay();
-  if (!quiz) return `<h1>Practice</h1><div class="card"><button class="primary" data-pm="cards" style="width:100%;margin-bottom:8px">🃏 Flashcards · today's words</button><button data-pm="say" style="width:100%">🎤 Say the words (pronunciation)</button></div><p class="sub">Quiz: 10 questions on vocabulary, grammar and useful phrases. As many times as you like.</p><div class="card"><button class="primary" data-q="all" style="width:100%;margin-bottom:8px">All my sessions</button>${done.map(s => `<button data-q="${s.n}" style="width:100%;margin:4px 0;text-align:left">S${s.n} · ${esc(s.title)}</button>`).join('')}</div>`;
+  if (pmode === 'quizmenu') return `${backBar()}<h1>Quiz</h1><p class="sub">10 questions on vocabulary, grammar and useful phrases. As many times as you like.</p><div class="card"><button class="primary" data-q="all" style="width:100%;margin-bottom:8px">All my sessions</button>${done.map(s => `<button data-q="${s.n}" style="width:100%;margin:4px 0;text-align:left">S${s.n} · ${esc(s.title)}</button>`).join('')}</div>`;
+  if (!quiz) { const due = dueCards().length; return `<h1>Practice</h1><p class="sub">A few minutes a day makes a big difference.</p><div class="tiles">
+    <button class="tile" data-pm="cards"><span class="ti">${si('cards')}</span><span><b>Flashcards</b><span class="sub">${due ? due + ' words for today' : 'All done for today ✓'}</span></span></button>
+    <button class="tile" data-pm="quizmenu"><span class="ti">${si('quiz')}</span><span><b>Quiz</b><span class="sub">10 questions · words, grammar, phrases</span></span></button>
+    <button class="tile" data-pm="say"><span class="ti">${si('mic')}</span><span><b>Pronunciation</b><span class="sub">Say the words · the phone listens</span></span></button></div>`; }
   if (quiz.i >= quiz.list.length) return `<h1>Practice</h1><div class="card center"><div class="sub">Your score</div><div style="font-size:48px;font-weight:800;color:var(--teal)">${quiz.score}/${quiz.list.length}</div><p>${quiz.score >= 8 ? 'Excellent!' : quiz.score >= 5 ? 'Good work — try again to beat it.' : 'Keep practising: look at the lesson words again.'}</p><button class="primary" data-q="${quiz.from}">Again</button> <button data-q="menu">Other sessions</button></div>`;
   const q = quiz.list[quiz.i];
   return `<h1>Practice</h1><div class="sub">Question ${quiz.i + 1}/${quiz.list.length} · S${q.s} · ${esc(q.k)}</div><div class="card"><div class="q">${esc(q.q)}</div>${q.o.map((o, i) => `<button class="opt ${quiz.ans != null ? (i === q.c ? 'ok' : i === quiz.ans ? 'no' : '') : ''}" data-a="${i}" ${quiz.ans != null ? 'disabled' : ''}>${'ABC'[i]}. ${esc(o)}</button>`).join('')}
@@ -244,12 +279,15 @@ function render() {
   if (!D) { app.innerHTML = login(); tabs.hidden = true; } else {
     document.documentElement.style.setProperty('--teal', D.group.color || '#1F7A80');
     const vs = view && D.sessions.find(x => x.n === view.n);
-    app.innerHTML = view && view.kind === 'live' ? vLive() : vs && view.kind === 'sum' ? vSummary(vs) : vs && view.kind === 'hw' ? vDoHw(vs) : tab === 'lessons' ? vLessons() : tab === 'homework' ? vHomework() : tab === 'practice' ? vPractice() : vHome();
+    const sub = !!(view && (view.kind === 'live' || vs));
+    app.innerHTML = view && view.kind === 'live' ? vLive() : vs && view.kind === 'sum' ? vSummary(vs) : vs && view.kind === 'hw' ? vDoHw(vs) : tab === 'lessons' ? vLessons() : tab === 'homework' ? vHomework() : tab === 'practice' ? vPractice() : tab === 'me' ? vMe() : vHome();
+    app.classList.toggle('sub-view', sub);
     const todo = D.sessions.filter(x => x.hw && x.hw.open && !x.hwSub).length;
-    tabs.hidden = false; tabs.innerHTML = [['home', 'My class'], ['lessons', 'Lessons'], ['homework', 'Homework' + (todo ? ` (${todo})` : '')], ['practice', 'Practice']].map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('');
+    tabs.hidden = sub; tabs.innerHTML = [['home', 'Home', 'home'], ['lessons', 'Lessons', 'book'], ['homework', 'Homework', 'clip', todo], ['practice', 'Practice', 'bulb'], ['me', 'Me', 'user']].map(([k, l, i, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${si(i)}${n ? `<span class="dot">${n}</span>` : ''}${l}</button>`).join('');
   }
 }
-document.addEventListener('submit', e => { if (e.target.id === 'cf') { e.preventDefault(); LS.set('st.id', { name: $('#fname').value.trim(), dob: $('#dob').value.replace(/-/g, '') }); err = ''; $('#app').innerHTML = '<div class="card center">Loading…</div>'; load(); } });
+document.addEventListener('submit', e => { if (e.target.id === 'cf') { e.preventDefault(); const d = $('#dd').value, m = $('#dm').value, y = $('#dy').value; if (!d || !m || !y) { err = 'Choose your day, month and year of birth.'; return render(); }
+  LS.set('st.last', { name: $('#fname').value.trim(), d, m, y }); LS.set('st.id', { name: $('#fname').value.trim(), dob: y + String(m).padStart(2, '0') + String(d).padStart(2, '0') }); err = ''; $('#app').innerHTML = '<div class="card center">Loading…</div>'; load(); } });
 document.addEventListener('change', async e => { const t = e.target; if (t.dataset.photo == null || !t.files[0]) return;
   const img = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = URL.createObjectURL(t.files[0]); }), sc = Math.min(1, 1400 / Math.max(img.width, img.height)), c = document.createElement('canvas');
   c.width = img.width * sc; c.height = img.height * sc; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
@@ -261,7 +299,8 @@ document.addEventListener('submit', async e => { if (e.target.id !== 'askf') ret
 document.addEventListener('input', e => { const t = e.target; if (!view || view.kind !== 'hw') return; const i = t.dataset.type ?? t.dataset.write; if (i == null) return; view.ans = view.ans || []; view.ans[+i] = t.value; LS.set(`st.hw.${D.group.id}.${view.n}`, view.ans); if (t.dataset.write != null) { const w = $('#wc' + i); if (w) w.textContent = words(t.value) + ' words'; } });
 document.addEventListener('click', e => {
   const t = e.target.closest('button,a,[data-flip],[data-open],[data-flipcard]'); if (!t || t.disabled) return;
-  if (t.dataset.tab) { tab = t.dataset.tab; view = null; scrollTo(0, 0); return render(); }
+  if (t.dataset.tab) { tab = t.dataset.tab; view = null; pmode = t.dataset.pm || null; quiz = null; card = null; scrollTo(0, 0); return render(); }
+  if (t.id === 'refresh') { t.classList.add('spin'); return load(); }
   if (t.dataset.sum) { view = { kind: 'sum', n: +t.dataset.sum }; scrollTo(0, 0); return render(); }
   if (t.dataset.hw) { view = { kind: 'hw', n: +t.dataset.hw }; scrollTo(0, 0); return render(); }
   if ('back' in t.dataset) { view = null; clearTimeout(liveT); return render(); }
