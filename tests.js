@@ -16,10 +16,10 @@ function setTaskStatus(id, key, v) {
 
 /* ---------- Lessons & course maps ---------- */
 function vLessons(gid) {
-  const g = (gid && groupById(gid)) || DATA.groups[0]; if (!g) return empty('No group yet.');
+  const g = (gid && groupById(gid)) || liveGroups()[0]; if (!g) return empty('No group yet.');
   const cm = g.courseMap || {}, built = g.sessions.filter(s => s.lessonFileId || s.lessonUrl).length;
   return `${head('Course maps and lesson decks · offline', 'Lessons')}
-  <div class="seg chipsbar">${DATA.groups.map(x => `<a class="${x.id === g.id ? 'on' : ''}" href="#/lessons/${x.id}">${esc(x.code)}</a>`).join('')}</div>
+  <div class="seg chipsbar">${liveGroups().map(x => `<a class="${x.id === g.id ? 'on' : ''}" href="#/lessons/${x.id}">${esc(x.code)}</a>`).join('')}</div>
   ${card(`${ic('map-pin')} Course map`, `<p class="sub">${esc(g.module || '')} · ${g.hours}h · ${g.sessions.length} sessions · ${built}/${g.sessions.length} lessons ready</p>
     <div class="actions">${cm.fileId || cm.url ? `<button class="primary" data-act="cmap" data-g="${esc(g.id)}">${ic('presentation')} Open the course map${cm.fileId && offlineKeys.has(cm.fileId) ? ' · offline ✓' : ''}</button>` : `<button data-act="ask" data-t="${esc(`Build the course map of ${g.code}`)}" data-g="${esc(g.id)}">${ic('sparkles')} Ask Claude for the course map</button>`}</div>`)}
   ${timerCard()}
@@ -36,11 +36,11 @@ let genSel = null, drawOpen = null;
 function testsOf(g) { return g.assessments.filter(a => a.type !== 'Diagnostic'); }
 function drawnMap(g, a) { const k = markKey(a.type), m = g.marks || {}, d = {}; for (const s of roster(g)) { const v = (m[s.id] || {})[k + 'Topic']; if (v != null && v !== '') d[s.id] = +v; } return d; }
 function vTests(gid, type) {
-  const g = (gid && groupById(gid)) || DATA.groups[0]; if (!g) return empty('No group yet.');
+  const g = (gid && groupById(gid)) || liveGroups()[0]; if (!g) return empty('No group yet.');
   const ts = testsOf(g), a = ts.find(x => x.type === type) || ts.find(x => !x.doneDate) || ts[0];
   const canOral = a.type !== 'EFM', oral = canOral && a.format === 'Oral', n = roster(g).length;
   return `${head('CC1 · CC2 · EFM — written or oral', 'Tests')}
-  <div class="filters"><div class="seg">${DATA.groups.map(x => `<a class="${x.id === g.id ? 'on' : ''}" href="#/tests/${x.id}/${a.type}">${esc(x.code)}</a>`).join('')}</div>
+  <div class="filters"><div class="seg">${liveGroups().map(x => `<a class="${x.id === g.id ? 'on' : ''}" href="#/tests/${x.id}/${a.type}">${esc(x.code)}</a>`).join('')}</div>
     <div class="seg">${ts.map(x => `<a class="${x.type === a.type ? 'on' : ''}" href="#/tests/${g.id}/${x.type}">${x.type}${x.doneDate ? ' ✓' : ''}</a>`).join('')}</div></div>
   <div class="kpis"><div class="kpi"><span>Date</span><b class="sm">${esc(fmt(a.doneDate || a.plannedDate))}</b></div><div class="kpi"><span>Covers</span><b class="sm">${esc(a.covers || '')}</b></div><div class="kpi"><span>Format</span><b class="sm">${oral ? 'Oral' : 'Written'}</b></div><div class="kpi"><span>Marked</span><b>${roster(g).filter(s => ((g.marks || {})[s.id] || {})[markKey(a.type)] != null).length}/${n}</b></div></div>
   ${canOral ? card('Format', `<div class="seg"><button class="${!oral ? 'on' : ''}" data-act="tfmt" data-g="${esc(g.id)}" data-t="${a.type}" data-v="Written">${ic('file-text')} Written (multiple choice · scanned in the app)</button><button class="${oral ? 'on' : ''}" data-act="tfmt" data-g="${esc(g.id)}" data-t="${a.type}" data-v="Oral">${ic('microphone')} Oral (presentation · topic draw)</button></div>`) : ''}

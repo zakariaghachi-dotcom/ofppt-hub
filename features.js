@@ -8,7 +8,7 @@ const DEFAULT_ETAB = { id: 'ista-am', name: 'ISTA Aït Melloul', city: 'Aït Mel
 const etabs = () => (DATA.etabs && DATA.etabs.length) ? DATA.etabs : [DEFAULT_ETAB];
 const etabOf = g => etabs().find(e => e.id === g.etab) || etabs()[0];
 let etabFilter = ls.get('hub.etab', '');
-const visibleGroups = () => DATA.groups.filter(g => !etabFilter || etabOf(g).id === etabFilter);
+const visibleGroups = () => liveGroups().filter(g => !etabFilter || etabOf(g).id === etabFilter);
 function etabBar() { if (etabs().length < 2) return ''; return `<div class="seg chipsbar">${[['', 'All']].concat(etabs().map(e => [e.id, e.name])).map(([k, l]) => `<button class="${etabFilter === k ? 'on' : ''}" data-act="etabf" data-v="${esc(k)}">${esc(l)}</button>`).join('')}</div>`; }
 function etabCard() {
   return card('Establishments', `${etabs().map(e => `<div class="row"><span class="n">${ic('building')}</span><span class="t"><b>${esc(e.name)}</b><span class="muted">${esc(e.city || '')}${e.dr ? ' · ' + esc(e.dr) : ''} · ${DATA.groups.filter(g => etabOf(g).id === e.id).length} group(s)</span></span></div>`).join('')}

@@ -136,6 +136,7 @@ function vHome() {
   const next = D.sessions.find(s => !s.done), att = D.held ? Math.round((D.held - D.absences) / D.held * 100) : null, todo = todoList();
   const pub = D.tests.filter(t => t.published && t.mark != null), avg = pub.length ? pub.reduce((a, t) => a + t.mark * 20 / t.max, 0) / pub.length : null;
   const test = D.tests.find(t => t.date && t.date >= today() && t.mark == null);
+  if (D.archived) return `<div class="hero"><div class="sub">${esc(D.group.code)}</div><h1>Module finished 🎓</h1><div class="sub">Thank you, ${esc(D.trainee.prenom || D.trainee.name)}! Your page stays open (read only) until ${esc(fmt(D.archived.until))}.</div></div>${myMarks()}<p class="sub center">Your lessons and summaries are still in Lessons for revision.</p>`;
   return `<div class="hero"><div class="top"><div class="grow"><div class="sub">${esc(D.group.etab)} · ${esc(D.group.code)}</div><h1>Hello ${esc(D.trainee.prenom || D.trainee.name)} 👋</h1><div class="sub">English · ${esc(D.teacher)}</div></div><button class="iconbtn" id="refresh" aria-label="Refresh">${si('refresh')}</button></div></div>
   <div class="kpis"><div class="kpi"><span>Attendance</span><b>${att == null ? '—' : att + '%'}</b></div><div class="kpi"><span>Average</span><b>${avg == null ? '—' : avg.toFixed(1)}<small style="font-size:12px">${avg == null ? '' : '/20'}</small></b></div><div class="kpi"><span>Points</span><b>${D.points || 0}${D.streak ? `<small style="font-size:12px"> 🔥${D.streak}</small>` : ''}</b></div></div>
   ${installCard()}

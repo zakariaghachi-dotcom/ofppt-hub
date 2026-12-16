@@ -1,5 +1,6 @@
 /**
- * OFPPT Hub — Drive sync script v7 (Zakaria GHACHI).
+ * OFPPT Hub — Drive sync script v8 (Zakaria GHACHI).
+ * - v8: archived groups (end of module): trainee page read only until archiveUntil, then closed
  * - v7: trainees add their own WhatsApp number on their page
  * - v6: live quiz on the trainees' phones, questions to the teacher, session feedback, flashcard progress, homework photos,
  *       lesson edits saved from the app, backups list + restore, profile photo, read-only course links for colleagues
@@ -21,7 +22,7 @@ const IDS = {
   backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V', uploads: '13cGRuR7CbKAoPzZJlTuNCPn8fY4xFvkS',
   picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU', assets: '1OMnaiiyo1XGR351TFxOIQkg7GYWI6jD8'
 };
-const SCRIPT_VERSION = 7;
+const SCRIPT_VERSION = 8;
 
 __OPS__
 
@@ -201,7 +202,9 @@ function identify_(data, p) {
   const cache = CacheService.getScriptCache(), name = norm_(p.name), dob = String(p.dob || '').replace(/\D/g, ''), code = String(p.code || '').trim().toUpperCase();
   const who = name ? 'n-' + Utilities.base64EncodeWebSafe(name).slice(0, 60) : 'c-' + code, tries = +(cache.get(who) || 0);
   if (tries >= 8) return { error: 'wait' };
+  const now = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd');
   for (const g of data.groups || []) for (const s of g.students || []) {
+    if (g.archived && g.archiveUntil && now > g.archiveUntil) continue;
     const ok = name && dob.length === 8 ? (dobOf_(s) === dob && nameOk_(name, s.name || ((s.nom || '') + ' ' + (s.prenom || ''))))
       : (/^[A-Z0-9]{6,10}$/.test(code) && s.code && String(s.code).toUpperCase() === code);
     if (ok) { cache.remove(who); return { g: g, s: s }; }
@@ -252,6 +255,7 @@ function trainee_(p) {
   const qs = (g.questions || []), mine = qs.filter(q => q.sid === s.id).map(q => ({ at: q.at, text: q.text, answer: q.answer || '' })), faq = qs.filter(q => q.answer && q.faq).map(q => ({ text: q.text, answer: q.answer }));
   const fbDone = Object.keys(g.fbBy || {}).filter(n => (g.fbBy[n] || []).indexOf(s.id) >= 0).map(Number);
   return { ok: true, points: pts_(s.id), streak: streak, board: board, questions: mine, faq: faq, fbDone: fbDone, progress: (g.progress || {})[s.id] || null,
+    archived: g.archived ? { at: g.archived, until: g.archiveUntil || '' } : null,
     trainee: { name: s.name, prenom: s.prenom || '', id: s.id, tel: s.tel || '' }, group: { id: g.id, code: g.code, filiere: g.filiere, module: g.module, room: g.room || '', time: g.time || '', color: g.color || '#1F7A80', etab: etabName_(data, g) },
     teacher: (data.trainer || {}).nom || '', sessions: sessions, tests: tests, absences: held.filter(x => (x.absents || []).indexOf(s.id) >= 0).length, held: held.length,
     badges: ((g.badges || {})[s.id] || []).map(b => b.b), participation: (g.participation || {})[s.id] || 0, updated: data.updated || '' };
@@ -260,7 +264,7 @@ function hwSubmit_(body) {
   return withLock_(() => {
     const data = read_(), id = identify_(data, body); if (id.error) return { error: id.error === 'wait' ? 'wait' : 'code' };
     const g = id.g, s = id.s, x = (g.sessions || []).filter(z => z.n === +body.n)[0];
-    if (!x || !x.hw || x.hw.open === false || !(x.doneDate || x.hw.open === true)) return { error: 'closed' };
+    if (!x || !x.hw || x.hw.open === false || g.archived || !(x.doneDate || x.hw.open === true)) return { error: 'closed' };
     g.hwSubs = g.hwSubs || {}; const list = g.hwSubs[x.n] = g.hwSubs[x.n] || {};
     if (list[s.id]) return { error: 'done' };
     const ans = Array.isArray(body.ans) ? body.ans.slice(0, 60).map(a => typeof a === 'string' ? a.slice(0, 4000) : a) : [];

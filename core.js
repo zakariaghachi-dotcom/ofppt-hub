@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '3.0.8';
+const APP_VERSION = '3.1.0';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -28,6 +28,7 @@ const rel = s => { const n = daysTo(s); if (n === null) return ''; if (n === 0) 
 
 /* ---------- domain ---------- */
 const groupById = id => DATA.groups.find(g => g.id === id);
+const liveGroups = () => DATA.groups.filter(g => !g.archived);
 const student = (g, id) => (g.students || []).find(s => s.id === id);
 const roster = g => (g.students || []).slice().sort((a, b) => (a.nom || a.name || '').localeCompare(b.nom || b.name || '', 'fr') || (a.prenom || '').localeCompare(b.prenom || '', 'fr'));
 const doneHours = g => g.sessions.reduce((a, s) => a + (s.doneDate ? (s.doneHours ?? s.hours) : 0), 0);
@@ -45,13 +46,13 @@ function attendanceRate(g) {
 }
 function nextSession() {
   const list = [];
-  for (const g of DATA.groups) for (const s of g.sessions) if (!s.doneDate && s.plannedDate && daysTo(s.plannedDate) >= 0) list.push({ g, s });
+  for (const g of liveGroups()) for (const s of g.sessions) if (!s.doneDate && s.plannedDate && daysTo(s.plannedDate) >= 0) list.push({ g, s });
   list.sort((a, b) => (a.s.plannedDate + (a.s.plannedTime || '')).localeCompare(b.s.plannedDate + (b.s.plannedTime || '')));
   return list;
 }
 function deadlines() {
   const out = [];
-  for (const g of DATA.groups) for (const a of g.assessments) {
+  for (const g of liveGroups()) for (const a of g.assessments) {
     if (a.type === 'EFM') {
       if (a.plannedDate && !a.proposalSent) out.push({ g, key: `efmprop-${g.id}`, text: 'Send the EFM proposal to the DP', due: addDays(a.plannedDate, -20), kind: 'deadline' });
       if (a.doneDate && !a.gradesReturned) out.push({ g, key: `efmgrades-${g.id}`, text: 'Return EFM copies and marks to the DP', due: addDays(a.doneDate, 10), kind: 'deadline' });
@@ -64,7 +65,7 @@ function deadlines() {
 }
 function todos() {
   const out = [], t = today();
-  for (const g of DATA.groups) for (const s of g.sessions) {
+  for (const g of liveGroups()) for (const s of g.sessions) {
     if (!s.doneDate && s.plannedDate && s.plannedDate < t) out.push({ key: `confirm-${g.id}-${s.n}`, g, text: `Confirm S${s.n} was taught and who was absent`, due: s.plannedDate, link: `#/group/${g.id}/s/${s.n}` });
     const d = daysTo(s.plannedDate);
     if (!s.doneDate && d !== null && d >= 0 && d <= 1) {
@@ -278,11 +279,11 @@ async function flushInbox() {
 function reminderList() {
   const out = []; let id = 1000;
   const at = (date, time) => { const d = parseD(date); if (!d) return null; const [h, m] = (time || '07:30').split(':').map(Number); d.setHours(h, m || 0, 0, 0); return d; };
-  for (const g of DATA.groups) for (const s of g.sessions) if (!s.doneDate && s.plannedDate) {
+  for (const g of liveGroups()) for (const s of g.sessions) if (!s.doneDate && s.plannedDate) {
     const d = at(s.plannedDate, s.plannedTime); if (!d) continue; if (s.plannedTime) d.setMinutes(d.getMinutes() - 30);
     if (d > new Date()) out.push({ id: id++, title: `${g.code} · Session ${s.n}${s.plannedTime ? ' at ' + s.plannedTime : ' today'}${s.room ? ' · room ' + s.room : ''}`, body: s.title + (s.lessonFileId ? ' · lesson ready ✓' : ' · no lesson yet'), at: d });
   }
-  for (const g of DATA.groups) for (const s of g.sessions) if (!s.doneDate && s.plannedDate) {
+  for (const g of liveGroups()) for (const s of g.sessions) if (!s.doneDate && s.plannedDate) {
     const st = String(s.plannedTime || g.time || '13:30').match(/(\d{1,2}):(\d{2})/), d = at(s.plannedDate, st ? `${st[1]}:${st[2]}` : '13:30'); if (!d) continue;
     d.setMinutes(d.getMinutes() + Math.round((s.hours || 5) * 60) + 60); if (d > new Date()) out.push({ id: id++, title: `${g.code} · S${s.n}: report not done yet`, body: 'Tap to mark the session done (absents, late) or speak your report.', at: d });
   }

@@ -41,7 +41,7 @@ const BADGES = { speaker: ['microphone', 'Active speaker'], team: ['heart-handsh
 const latesOf = s => s.lates || [];
 const lessonBtn = (g, s, cls = 'btn', label = 'Open lesson') => (s.lessonFileId || s.lessonUrl) ? `<button class="${cls}" data-act="lesson" data-g="${esc(g.id)}" data-n="${s.n}">${ic('presentation')} ${label}</button>` : '';
 const themeBtn = () => `<button class="headbtn" data-act="theme" aria-label="Day or night mode">${ic(isDark() ? 'sun' : 'moon')}</button>`;
-const allStudents = () => DATA.groups.flatMap(g => roster(g).map(s => ({ g, s })));
+const allStudents = () => liveGroups().flatMap(g => roster(g).map(s => ({ g, s })));
 function gauge(p, label, sub) {
   const r = 52, c = Math.PI * r, off = c * (1 - Math.max(0, Math.min(100, p)) / 100);
   return `<div class="gauge"><svg viewBox="0 0 120 70"><path d="M8 62a52 52 0 0 1 104 0" class="g0"/><path d="M8 62a52 52 0 0 1 104 0" class="g1" style="stroke-dasharray:${c};stroke-dashoffset:${off}"/></svg><div class="gv"><b>${label}</b><span>${sub}</span></div></div>`;
@@ -60,7 +60,7 @@ const progBar = (p, cls = '') => `<div class="pbar ${cls}"><i style="width:${p}%
 function weekStart(d) { const x = new Date(d); x.setHours(12, 0, 0, 0); const wd = (x.getDay() + 6) % 7; x.setDate(x.getDate() - wd); return x; }
 function eventsOn(dateIso) {
   const ev = [];
-  for (const g of DATA.groups) {
+  for (const g of liveGroups()) {
     for (const s of g.sessions) if ((s.doneDate || s.plannedDate) === dateIso) ev.push({ kind: 'session', g, s, t: `${g.code} · S${s.n}`, time: s.plannedTime || '' });
     for (const a of g.assessments) if (a.type !== 'Diagnostic' && !a.doneDate && a.plannedDate === dateIso) ev.push({ kind: 'exam', g, t: `${g.code} · ${a.type}` });
   }
@@ -80,7 +80,7 @@ function atRisk(g) {
   return out;
 }
 function sessionAttendance(g, s) { const n = roster(g).length; return s.doneDate && n ? Math.round((n - (s.absents || []).length) / n * 100) : null; }
-function lastHeld() { const l = []; for (const g of DATA.groups) for (const s of g.sessions) if (s.doneDate) l.push({ g, s }); return l.sort((a, b) => b.s.doneDate.localeCompare(a.s.doneDate))[0]; }
+function lastHeld() { const l = []; for (const g of liveGroups()) for (const s of g.sessions) if (s.doneDate) l.push({ g, s }); return l.sort((a, b) => b.s.doneDate.localeCompare(a.s.doneDate))[0]; }
 function materials(g, s) {
   const n = roster(g).length || g.effectif || 0, as = assessFor(g, s.n), list = [];
   list.push({ k: 'lesson', t: s.lessonUrl || s.lessonFileId ? 'Lesson deck ready' + (s.lessonFileId ? ' (offline)' : ' (online)') : 'Lesson deck: ask Claude to build it' });
@@ -100,8 +100,8 @@ function vHome() {
   const td = todos(), dm = doneMap(), openT = td.filter(x => !dm[x.key]);
   const alerts = [];
   for (const x of deadlines()) { const d = daysTo(x.due); if (d !== null && d <= 14) alerts.push({ cls: d < 0 ? 'urgent' : d <= 3 ? 'soon' : '', label: d < 0 ? 'Overdue' : d === 0 ? 'Today' : `In ${d} d`, g: x.g, text: x.text, href: x.kind === 'exam' ? '#/grading' : '#/admin' }); }
-  for (const g of DATA.groups) for (const s of g.sessions) if (!s.doneDate && s.plannedDate && s.plannedDate < t) alerts.push({ cls: 'urgent', label: 'Confirm', g, text: `S${s.n} of ${fmt(s.plannedDate)}: taught? who was absent?`, href: `#/group/${g.id}/s/${s.n}` });
-  for (const g of DATA.groups) for (const r of atRisk(g)) alerts.push({ cls: 'soon', label: 'Trainee', g, text: `${r.s.name}: ${r.a >= 3 ? r.a + ' absences' : 'CC average ' + r.avg.toFixed(1)}`, href: `#/group/${g.id}/t/${encodeURIComponent(r.s.id)}` });
+  for (const g of liveGroups()) for (const s of g.sessions) if (!s.doneDate && s.plannedDate && s.plannedDate < t) alerts.push({ cls: 'urgent', label: 'Confirm', g, text: `S${s.n} of ${fmt(s.plannedDate)}: taught? who was absent?`, href: `#/group/${g.id}/s/${s.n}` });
+  for (const g of liveGroups()) for (const r of atRisk(g)) alerts.push({ cls: 'soon', label: 'Trainee', g, text: `${r.s.name}: ${r.a >= 3 ? r.a + ' absences' : 'CC average ' + r.avg.toFixed(1)}`, href: `#/group/${g.id}/t/${encodeURIComponent(r.s.id)}` });
   return `${ls.get(LS.seenVersion) !== APP_VERSION ? `<div class="card new"><b>New in ${APP_VERSION}</b> · live quiz on the trainees' phones, class steps with 10-second attendance, seating plan, lesson editing, projector and presenter modes, read aloud, search (Ctrl+K), year view, weekly check, trainees needing attention, appréciations, report cards, certificates, inspection pack, Excel exports, WhatsApp to each trainee, weekly recap, questions and feedback from trainees, copy a course, share with a colleague, backups and your own profile photo. <button data-act="seen">Got it</button></div>` : ''}
   <div class="phead"><div class="hellobox">${ASSET.photo ? `<img class="me-photo" src="${ASSET.photo}" alt="">` : `<span class="me-photo ini">${esc((DATA.trainer.nom || 'Z G').split(' ').map(w => w[0]).slice(0, 2).join(''))}</span>`}<div><h1 class="hello">Welcome back, ${esc(name)}</h1><div class="sub">${esc(fmtLong(new Date()))}</div></div></div><div class="stools"><button class="headbtn" data-act="search" aria-label="Search (Ctrl+K)">${ic('search')}</button>${themeBtn()}<a class="headbtn btn" href="#/settings" aria-label="Settings">${ic('settings')}</a></div></div>
   ${etabBar()}<div class="dash">
@@ -164,7 +164,7 @@ function vAdd(kind, a, b) {
   const list = type === 'task' ? (DATA.todos || []) : (DATA.events || []), it = isEdit ? list.find(x => x.id === a) : null;
   if (isEdit && !it) return empty('This item no longer exists.');
   const date = it ? (type === 'task' ? it.due : it.date) : (a || ''), time = it ? it.time || '' : (b || '');
-  const grp = `<label>Group (optional)</label><select name="group"><option value="">—</option>${DATA.groups.map(g => `<option value="${esc(g.id)}" ${it && it.group === g.id ? 'selected' : ''}>${esc(g.code)}</option>`).join('')}</select>`;
+  const grp = `<label>Group (optional)</label><select name="group"><option value="">—</option>${liveGroups().map(g => `<option value="${esc(g.id)}" ${it && it.group === g.id ? 'selected' : ''}>${esc(g.code)}</option>`).join('')}</select>`;
   return `${back(type === 'task' ? '#/todo' : '#/calendar', type === 'task' ? 'To do' : 'Calendar')}${head(isEdit ? 'Edit' : 'Add', type === 'task' ? 'Task' : 'Event')}
   ${isEdit ? '' : `<div class="seg chipsbar"><a class="${type === 'event' ? 'on' : ''}" href="#/add/event${date ? '/' + date : ''}">Event (meeting, appointment…)</a><a class="${type === 'task' ? 'on' : ''}" href="#/add/task${date ? '/' + date : ''}">Task (something to do)</a></div>`}
   ${card('', `<form id="itemForm" data-type="${type}" data-id="${esc(it ? it.id : '')}">
@@ -188,7 +188,8 @@ function vGroups() {
     <div class="sub">${esc(g.filiere)}</div><div class="sub">${esc(etabOf(g).name)} · ${esc(g.timetable || '')}</div>
     ${progBar(pct(g))}<div class="stats3"><div><span>Hours</span><b>${doneHours(g)}/${g.hours}</b></div><div><span>Trainees</span><b>${roster(g).length || g.effectif || '—'}</b></div><div><span>Attendance</span><b>${ar !== null ? ar + '%' : '—'}</b></div></div>
     ${risk ? `<div class="pill warn">${risk} trainee${risk > 1 ? 's' : ''} to watch</div>` : ''}</a>
-    <div class="gtools"><a class="btn" href="#/group/${g.id}/students">${ic('users')} Trainees</a><a class="btn" href="#/group/${g.id}/students/new">${ic('user-plus')} Add</a></div></section>`; }).join('')}</div>`;
+    <div class="gtools"><a class="btn" href="#/group/${g.id}/students">${ic('users')} Trainees</a><a class="btn" href="#/group/${g.id}/students/new">${ic('user-plus')} Add</a></div></section>`; }).join('')}</div>
+  ${archivedCard()}`;
 }
 function vGroup(g) {
   const studs = roster(g), m = g.marks || {}, ar = attendanceRate(g), cc1 = ccAvg(g, 'cc1'), cc2 = ccAvg(g, 'cc2'), pr = g.profile || {};
@@ -199,6 +200,7 @@ function vGroup(g) {
   ${etabs().length > 1 ? `<div class="filters"><label class="sub">Establishment</label><select data-act="getab" data-g="${esc(g.id)}">${etabs().map(e => `<option value="${esc(e.id)}" ${etabOf(g).id === e.id ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select></div>` : ''}
   ${card('Sessions', `<div class="list">${g.sessions.map(s => { const [c, l] = sessStatus(s); return `<a class="row" href="#/group/${g.id}/s/${s.n}"><span class="n">S${s.n}</span><span class="t"><b>${esc(s.title)}</b><span class="muted">${s.doneDate ? 'Done ' + fmt(s.doneDate) : fmt(s.plannedDate)}${assessFor(g, s.n).length ? ' · ' + assessFor(g, s.n).map(a => a.type).join(' + ') : ''}${s.reflection ? ' · reflection ✓' : ''}</span></span><span class="pill ${c}">${l}</span></a>`; }).join('')}</div>`)}
   ${card(`Trainees <span class="muted">(${studs.length})</span>`, studs.length ? studs.map((s, i) => { const k = m[s.id] || {}, a = absCount(g, s.id), b = ((g.badges || {})[s.id] || []).length; return `<a class="st" href="#/group/${g.id}/t/${encodeURIComponent(s.id)}"><span class="no">${i + 1}</span>${avatar(s)}<span class="t">${esc(s.name)}${k.level ? `<span class="muted"> · ${esc(k.level)}</span>` : ''}</span>${b ? `<span class="pill">${ic('trophy')} ${b}</span>` : ''}${a ? `<span class="pill ${a >= 3 ? 'late' : ''}">${a} abs</span>` : ''}${k.cc1 !== undefined ? `<span class="pill">${esc(k.cc1)}</span>` : ''}${ic('chevron-right')}</a>`; }).join('') : empty("Send me the list and I'll add the trainees."), `<span class="stools"><a class="btn" href="#/group/${g.id}/students/new" aria-label="Add a trainee">${ic('user-plus')}</a><a class="btn" href="#/group/${g.id}/students" aria-label="Edit the list">${ic('pencil')}</a></span>`, 'tight')}
+  ${moduleCard(g)}
   ${card('More for this group', `<div class="actions"><a class="btn" href="#/seats/${g.id}">${ic('grid-dots')} Seating plan</a><a class="btn" href="#/appr/${g.id}">${ic('pencil')} Appréciations</a><a class="btn" href="#/cards/${g.id}">${ic('file-text')} Report cards</a><a class="btn" href="#/cert/${g.id}">${ic('certificate')} Certificate</a><a class="btn" href="#/ref/${g.id}">${ic('list-check')} Programme coverage</a><a class="btn" href="#/copycourse/${g.id}">${ic('copy-plus')} Copy the course</a><a class="btn" href="#/messages/${g.id}">${ic('brand-whatsapp')} Weekly recap</a></div>`)}
   ${traineePageCard(g)}
   ${shareCard(g)}
@@ -260,7 +262,7 @@ const liveState = () => ls.get(LS.live, null);
 const STEP_EN = { 'Mise en train': 'Warm-up', 'Objectifs et plan': 'Objectives and plan', 'Vocabulaire': 'Vocabulary', 'Compréhension écrite': 'Reading', 'Lecture': 'Reading', 'Grammaire': 'Grammar', 'Fonctions langagières': 'Functions', 'Expression orale': 'Speaking role-play', 'Production': 'Writing / production', 'Jeu': 'Game', 'Quiz de sortie': 'Exit quiz', 'Prochaine séance': 'Next session and homework' };
 function steps(s) { return (s.prep?.phases || []).flatMap(ph => ph.steps.map(st => ({ label: STEP_EN[st.label] || st.label, minutes: st.minutes || 0 }))); }
 function vClassPick() {
-  const list = []; for (const g of DATA.groups) for (const s of g.sessions) if (!s.doneDate) list.push({ g, s });
+  const list = []; for (const g of liveGroups()) for (const s of g.sessions) if (!s.doneDate) list.push({ g, s });
   list.sort((a, b) => (a.s.plannedDate || '9').localeCompare(b.s.plannedDate || '9'));
   const f = nextSession()[0];
   return `${head('Live classroom tracker', 'Class')}
@@ -314,7 +316,7 @@ function vStudents(g, editId) {
     <div><label>Phone (WhatsApp, optional)</label><input name="tel" type="tel" value="${esc(st ? st.tel || '' : '')}" placeholder="06…"></div></div>
     <div class="actions"><button class="primary" type="submit">${ic('check')} ${st ? 'Save changes' : 'Add trainee'}</button>${st ? `<a class="btn" href="#/group/${g.id}/students">Cancel</a><button type="button" class="danger" data-act="sdel" data-g="${esc(g.id)}" data-id="${esc(st.id)}">${ic('trash')} Remove</button>` : ''}</div></form>`;
   return `${back('#/group/' + g.id, g.code)}${head(`${list.length} trainees · sorted A–Z`, 'Trainees')}
-  <div class="seg chipsbar">${DATA.groups.map(x => `<a class="${x.id === g.id ? 'on' : ''}" href="#/group/${x.id}/students">${esc(x.code)}</a>`).join('')}</div>
+  <div class="seg chipsbar">${liveGroups().map(x => `<a class="${x.id === g.id ? 'on' : ''}" href="#/group/${x.id}/students">${esc(x.code)}</a>`).join('')}</div>
   ${card(`${ic('user-plus')} Add a trainee`, form(null), '', 'addcard')}
   ${card(`List <span class="muted">(${list.length})</span>`, list.map((st, i) => editId === st.id ? `<div class="sedit"><span class="no">${i + 1}</span>${form(st)}</div>`
     : `<div class="st"><span class="no">${i + 1}</span>${avatar(st)}<span class="t">${esc(st.name)}<span class="sub"> · CEF ${esc(st.cef || '—')}</span></span><span class="stools"><a class="btn" href="#/group/${g.id}/students/${encodeURIComponent(st.id)}" aria-label="Edit ${esc(st.name)}">${ic('pencil')}</a><button class="danger" data-act="sdel" data-g="${esc(g.id)}" data-id="${esc(st.id)}" aria-label="Remove ${esc(st.name)}">${ic('trash')}</button></span></div>`).join('') || empty('No trainee yet. Add them above, or put the class list in Drive › OFPPT Hub › My uploads.'), '', 'tight')}
@@ -326,7 +328,7 @@ const RUBRIC = [['content', 'Content and relevance'], ['organisation', 'Organisa
 const MAX = { Diagnostic: 50, CC1: 20, CC2: 20, EFM: 40 };
 const markKey = t => ({ Diagnostic: 'diag', CC1: 'cc1', CC2: 'cc2', EFM: 'efm' })[t];
 function vGrading(gid, type, sid) {
-  const g = gid ? groupById(gid) : DATA.groups[0]; if (!g) return empty('No group yet.');
+  const g = gid ? groupById(gid) : liveGroups()[0]; if (!g) return empty('No group yet.');
   const a = g.assessments.find(x => x.type === type) || g.assessments.find(x => x.type !== 'Diagnostic' && !x.doneDate) || g.assessments[1];
   const k = markKey(a.type), max = MAX[a.type], studs = roster(g), m = g.marks || {}, oral = a.format === 'Oral';
   const vals = studs.map(s => (m[s.id] || {})[k]).filter(v => v !== undefined && v !== null && v !== '').map(Number);
@@ -335,7 +337,7 @@ function vGrading(gid, type, sid) {
   const rub = sel ? ((m[sel.id] || {})[k + 'Rubric'] || {}) : {};
   const below = studs.filter(s => { const v = (m[s.id] || {})[k]; return v != null && v !== '' && Number(v) < max / 2; });
   return `${head('Marks, rubrics and analysis', 'Grading')}
-  <div class="filters"><select data-act="gsel" aria-label="Group">${DATA.groups.map(x => `<option value="${esc(x.id)}" ${x.id === g.id ? 'selected' : ''}>${esc(x.code)}</option>`).join('')}</select>
+  <div class="filters"><select data-act="gsel" aria-label="Group">${liveGroups().map(x => `<option value="${esc(x.id)}" ${x.id === g.id ? 'selected' : ''}>${esc(x.code)}</option>`).join('')}</select>
     <div class="seg">${g.assessments.map(x => `<a class="${x.type === a.type ? 'on' : ''}" href="#/grading/${g.id}/${x.type}">${x.type}</a>`).join('')}</div></div>
   <div class="kpis"><div class="kpi"><span>Average /${max}</span><b>${avg !== null ? avg.toFixed(1) : '—'}</b></div><div class="kpi"><span>Graded</span><b>${vals.length}/${studs.length}</b></div><div class="kpi"><span>Passed</span><b>${vals.length ? pass + '/' + vals.length : '—'}</b></div><div class="kpi"><span>Date</span><b class="sm">${esc(fmt(a.doneDate || a.plannedDate))}</b></div></div>
   <div class="gradegrid">
@@ -351,11 +353,11 @@ function vGrading(gid, type, sid) {
 
 /* ---------- 6 · Insights ---------- */
 function vInsights(gid) {
-  const totalH = DATA.groups.reduce((a, g) => a + doneHours(g), 0), plannedH = DATA.groups.reduce((a, g) => a + g.hours, 0);
-  const sess = DATA.groups.reduce((a, g) => a + g.sessions.filter(s => s.doneDate).length, 0);
-  const gs = gid ? [groupById(gid)].filter(Boolean) : DATA.groups;
+  const totalH = liveGroups().reduce((a, g) => a + doneHours(g), 0), plannedH = liveGroups().reduce((a, g) => a + g.hours, 0);
+  const sess = liveGroups().reduce((a, g) => a + g.sessions.filter(s => s.doneDate).length, 0);
+  const gs = gid ? [groupById(gid)].filter(Boolean) : liveGroups();
   return `${head('Teaching statistics', 'Insights', gid ? `<a class="link" href="#/insights">All groups ${ic('chevron-right')}</a>` : '')}
-  <div class="kpis"><div class="kpi"><span>Hours taught</span><b>${totalH}<small>/${plannedH}</small></b>${progBar(pctOf(totalH, plannedH))}</div><div class="kpi"><span>Sessions done</span><b>${sess}</b></div><div class="kpi"><span>Groups</span><b>${DATA.groups.length}</b></div><div class="kpi"><span>Trainees</span><b>${allStudents().length}</b></div></div>
+  <div class="kpis"><div class="kpi"><span>Hours taught</span><b>${totalH}<small>/${plannedH}</small></b>${progBar(pctOf(totalH, plannedH))}</div><div class="kpi"><span>Sessions done</span><b>${sess}</b></div><div class="kpi"><span>Groups</span><b>${liveGroups().length}</b></div><div class="kpi"><span>Trainees</span><b>${allStudents().length}</b></div></div>
   ${gs.map(g => { const att = g.sessions.map(s => sessionAttendance(g, s)), lv = {}; for (const s of roster(g)) { const l = ((g.marks || {})[s.id] || {}).level || '—'; lv[l] = (lv[l] || 0) + 1; } const risk = atRisk(g);
     return `<h2>${tag(g)} ${esc(g.module)}</h2><div class="cards2">
     ${card('Attendance per session', lineChart(att, g.sessions.map(s => 'S' + s.n)))}
@@ -373,7 +375,7 @@ function vResources() {
   const isExam = n => /(^|[^a-z])(cc\d|efm|diag|zipgrade|key)/i.test(n);
   let files = [...(j.documents || []).map(f => ({ ...f, dp: true })), ...(j.lessons || []).map(f => ({ ...f, lesson: true }))];
   if (resFilter === 'dp') files = files.filter(f => f.dp && !isExam(f.name)); else if (resFilter === 'lessons') files = files.filter(f => f.lesson); else if (resFilter === 'exams') files = files.filter(f => isExam(f.name));
-  const lessonsAll = DATA.groups.flatMap(g => g.sessions.filter(s => s.lessonUrl || s.lessonFileId).map(s => ({ g, s }))), up = DATA.uploads || {};
+  const lessonsAll = liveGroups().flatMap(g => g.sessions.filter(s => s.lessonUrl || s.lessonFileId).map(s => ({ g, s }))), up = DATA.uploads || {};
   return `${head('Lessons, exams and documents · offline', 'Resources')}
   <div class="seg chipsbar">${[['all', 'All'], ['dp', 'For the DP'], ['lessons', 'Lessons'], ['exams', 'Exams']].map(([k, l]) => `<button class="${resFilter === k ? 'on' : ''}" data-act="rf" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="files">${files.map(f => { const [kl, kc] = kind(f.mime); return `<div class="file"><span class="fi ${kc}">${kl}</span><div class="t"><b>${esc(f.name)}</b><span class="sub">${new Date(f.modified).toLocaleDateString('en-GB')} · ${offlineKeys.has(f.id) ? 'offline ✓' : 'online'}${f.dp ? ' · FR' : ''}</span></div><div class="fa"><button data-act="opendoc" data-id="${esc(f.id)}" aria-label="Open">${ic('eye')}</button><button data-act="sharedoc" data-id="${esc(f.id)}" aria-label="Send">${ic('share')}</button></div></div>`; }).join('') || empty('Claude puts lessons, exams, the classeur, fiches, relevés and PV here.')}</div>
@@ -388,12 +390,12 @@ function vAdmin() {
   return `${head('Everything for the DP stays in French', 'Admin and DP')}
   <div class="cards2">
     ${card('Classeur pédagogique', `<p class="sub">Parts I–IV + annex, filled from your sessions. Always up to date.</p><div class="actions"><a class="btn primary" href="#/classeur">${ic('book')} Open classeur</a>${cls[0] ? `<button class="btn" data-act="opendoc" data-id="${esc(cls[0].id)}">${ic('file-text')} Latest PDF</button>` : ''}</div>`)}
-    ${card('Deadlines (EFM)', DATA.groups.map(g => { const e = g.assessments.find(x => x.type === 'EFM') || {}; return `<div class="row2"><span>${tag(g)}Proposal</span><b>${e.proposalSent ? '✓ ' + fmt(e.proposalSent) : esc(fmt(addDays(e.plannedDate, -20)))}</b></div><div class="row2"><span>${tag(g)}EFM</span><b>${esc(fmt(e.plannedDate))}</b></div>`; }).join('') + `<p class="sub">Proposal J-20 · copies and marks J+10 · results posted J+15.</p>`)}
+    ${card('Deadlines (EFM)', liveGroups().map(g => { const e = g.assessments.find(x => x.type === 'EFM') || {}; return `<div class="row2"><span>${tag(g)}Proposal</span><b>${e.proposalSent ? '✓ ' + fmt(e.proposalSent) : esc(fmt(addDays(e.plannedDate, -20)))}</b></div><div class="row2"><span>${tag(g)}EFM</span><b>${esc(fmt(e.plannedDate))}</b></div>`; }).join('') + `<p class="sub">Proposal J-20 · copies and marks J+10 · results posted J+15.</p>`)}
   </div>
   ${card('Inspection, exports and year', `<div class="actions"><a class="btn primary" href="#/inspection">${ic('book')} Dossier d’inspection</a><a class="btn" href="#/exports">${ic('table')} Excel exports</a><a class="btn" href="#/year">${ic('calendar')} Year view</a><a class="btn" href="#/questions">${ic('help')} Trainees’ questions</a></div>`)}
-  ${card('Reports for the DP', `<p class="sub">In French, signed, always up to date.</p><div class="actions"><a class="btn primary" href="#/report/week">${ic('file-text')} Weekly report</a>${DATA.groups.map(g => `<a class="btn" href="#/report/module/${g.id}">${ic('certificate')} Fin de module · ${esc(g.code)}</a>`).join('')}</div>`)}
+  ${card('Reports for the DP', `<p class="sub">In French, signed, always up to date.</p><div class="actions"><a class="btn primary" href="#/report/week">${ic('file-text')} Weekly report</a>${liveGroups().map(g => `<a class="btn" href="#/report/module/${g.id}">${ic('certificate')} Fin de module · ${esc(g.code)}</a>`).join('')}</div>`)}
   ${card('Letters and requests', `<p class="sub">Tap one: Claude writes it in administrative French and puts it in Resources.</p><div class="reqs">${REQUESTS.map(([t, i]) => `<button class="req" data-act="ask" data-t="${esc('Prépare : ' + t)}">${ic(i)}<span>${esc(t)}</span></button>`).join('')}</div>`)}
-  ${card('Conseil de classe · résumé', DATA.groups.map(g => { const ar = attendanceRate(g), c1 = ccAvg(g, 'cc1'), risk = atRisk(g); return `<div class="conseil"><b>${esc(g.code)}</b> — Effectif : ${roster(g).length} · Assiduité : ${ar !== null ? ar + ' %' : '—'} · Moyenne CC1 : ${c1 !== null ? c1.toFixed(2) : '—'} · Avancement : ${doneHours(g)}/${g.hours} h${risk.length ? `<br><span class="sub">À suivre : ${risk.map(r => esc(r.s.name)).join(', ')}</span>` : ''}</div>`; }).join(''))}`;
+  ${card('Conseil de classe · résumé', liveGroups().map(g => { const ar = attendanceRate(g), c1 = ccAvg(g, 'cc1'), risk = atRisk(g); return `<div class="conseil"><b>${esc(g.code)}</b> — Effectif : ${roster(g).length} · Assiduité : ${ar !== null ? ar + ' %' : '—'} · Moyenne CC1 : ${c1 !== null ? c1.toFixed(2) : '—'} · Avancement : ${doneHours(g)}/${g.hours} h${risk.length ? `<br><span class="sub">À suivre : ${risk.map(r => esc(r.s.name)).join(', ')}</span>` : ''}</div>`; }).join(''))}`;
 }
 
 /* ---------- 9 · Messages (prepared, never sent automatically) ---------- */
@@ -409,22 +411,22 @@ function templates(g, sid) {
   return out;
 }
 function vMessages(gid, kind, sid) {
-  const g = gid ? groupById(gid) : DATA.groups[0]; if (!g) return empty('No group yet.');
+  const g = gid ? groupById(gid) : liveGroups()[0]; if (!g) return empty('No group yet.');
   const st = sid && student(g, sid), list = kind === 'codes' ? codeTemplates(g) : (kind === 'absence' && st ? absenceTemplates(g, st) : []).concat(kind === 'codes' ? [] : templates(g, kind === 'absence' ? sid : null).filter(t => !(st && t.id === 'abs-' + st.id)));
   return `${head('Prepared for you · never sent automatically', 'Messages')}
-  <div class="filters"><select data-act="msel" aria-label="Group">${DATA.groups.map(x => `<option value="${esc(x.id)}" ${x.id === g.id ? 'selected' : ''}>${esc(x.code)}</option>`).join('')}</select><a class="btn primary" href="#/sendmany/${g.id}">${ic('brand-whatsapp')} Send to several</a><button data-act="vcf" data-g="${esc(g.id)}">${ic('download')} Contacts file</button></div>
+  <div class="filters"><select data-act="msel" aria-label="Group">${liveGroups().map(x => `<option value="${esc(x.id)}" ${x.id === g.id ? 'selected' : ''}>${esc(x.code)}</option>`).join('')}</select><a class="btn primary" href="#/sendmany/${g.id}">${ic('brand-whatsapp')} Send to several</a><button data-act="vcf" data-g="${esc(g.id)}">${ic('download')} Contacts file</button></div>
   ${list.map(t => card(`${esc(t.title)}`, `<div class="sub">To: ${esc(t.to)}</div><textarea id="m-${esc(t.id)}" rows="7">${esc(t.text)}</textarea><div class="actions"><button data-act="copy" data-id="m-${esc(t.id)}">${ic('copy')} Copy</button>${(() => { const st2 = roster(g).find(x => x.name === t.to); return st2 && waNum(st2.tel) ? `<button class="primary" data-act="wa1" data-tel="${esc(st2.tel)}" data-id="m-${esc(t.id)}">${ic('brand-whatsapp')} WhatsApp ${esc(st2.prenom || '')}</button>` : ''; })()}<button data-act="wa" data-id="m-${esc(t.id)}">${ic('brand-whatsapp')} WhatsApp (choose)</button><button data-act="share" data-id="m-${esc(t.id)}">${ic('share')} Share</button></div>`)).join('') || empty('No message to prepare right now.')}`;
 }
 
 /* ---------- 10 · Development ---------- */
 function vDev() {
   const t = DATA.trainer, perf = DATA.perfectionnement || [], cur = DATA.formationsAnnee || [];
-  const lessons = DATA.groups.reduce((a, g) => a + g.sessions.filter(s => s.lessonUrl || s.lessonFileId).length, 0);
-  const totalH = DATA.groups.reduce((a, g) => a + doneHours(g), 0);
+  const lessons = liveGroups().reduce((a, g) => a + g.sessions.filter(s => s.lessonUrl || s.lessonFileId).length, 0);
+  const totalH = liveGroups().reduce((a, g) => a + doneHours(g), 0);
   return `${head('Trainings, portfolio, statistics', 'Development')}
-  <div class="kpis"><div class="kpi"><span>Hours taught</span><b>${totalH}</b></div><div class="kpi"><span>Lessons built</span><b>${lessons}</b></div><div class="kpi"><span>Groups</span><b>${DATA.groups.length}</b></div><div class="kpi"><span>Trainings</span><b>${perf.length + cur.length}</b></div></div>
+  <div class="kpis"><div class="kpi"><span>Hours taught</span><b>${totalH}</b></div><div class="kpi"><span>Lessons built</span><b>${lessons}</b></div><div class="kpi"><span>Groups</span><b>${liveGroups().length}</b></div><div class="kpi"><span>Trainings</span><b>${perf.length + cur.length}</b></div></div>
   ${card('Trainings and perfectionnement', [...cur, ...perf].map(p => `<div class="row2"><span><b>${esc(p.theme || '')}</b><br><span class="sub">${esc(p.lieu || '')}</span></span><span>${esc(fmt(p.date || p.du || ''))}</span></div>`).join('') || empty('No training recorded yet.'), `<button class="link" data-act="ask" data-t="New training to add to my record: ">${ic('plus')} Add</button>`)}
-  ${card('Portfolio', `<p class="sub">Your best work for an inspection or a promotion file.</p><div class="list">${DATA.groups.flatMap(g => g.sessions.filter(s => s.lessonUrl || s.lessonFileId).map(s => `<button class="row" data-act="lesson" data-g="${esc(g.id)}" data-n="${s.n}">${tag(g)}<span class="t"><b>${esc(s.title)}</b><span class="muted">Interactive lesson</span></span>${ic('presentation')}</button>`)).join('') || empty('Lessons will appear here.')}</div>`)}
+  ${card('Portfolio', `<p class="sub">Your best work for an inspection or a promotion file.</p><div class="list">${liveGroups().flatMap(g => g.sessions.filter(s => s.lessonUrl || s.lessonFileId).map(s => `<button class="row" data-act="lesson" data-g="${esc(g.id)}" data-n="${s.n}">${tag(g)}<span class="t"><b>${esc(s.title)}</b><span class="muted">Interactive lesson</span></span>${ic('presentation')}</button>`)).join('') || empty('Lessons will appear here.')}</div>`)}
   ${card('Identification (Part I of the classeur)', `<div class="kvrow"><span>Name</span><b>${esc(t.nom || '—')}</b></div><div class="kvrow"><span>Matricule</span><b>${esc(t.matricule || 'to add')}</b></div><div class="kvrow"><span>Recruited</span><b>${esc(t.dateRecrutement ? fmt(t.dateRecrutement) : 'to add')}</b></div><div class="kvrow"><span>Diploma</span><b>${esc(t.diplome || 'to add')}</b></div><div class="kvrow"><span>Établissement</span><b>${esc(t.etablissement || 'to add')}</b></div>`, `<button class="link" data-act="ask" data-t="My details for the classeur: matricule …, date de recrutement …, grade …, diplôme …">${ic('pencil')} Update</button>`)}`;
 }
 
@@ -437,7 +439,7 @@ function vClaude() {
   <div class="prompts">${PROMPTS.map(([l, t, i]) => `<button class="prompt" data-act="pf" data-t="${esc(t)}">${ic(i)}<span>${esc(l)}</span></button>`).join('')}</div>
   <div class="card composer"><form id="claudeForm">
     <textarea name="text" rows="3" placeholder="AA101 S3 done, absent: Abdi, Taouil">${esc(pre)}</textarea>
-    <div class="crow"><select name="group" aria-label="Group"><option value="">Group (optional)</option>${DATA.groups.map(g => `<option value="${esc(g.id)}">${esc(g.code)}</option>`).join('')}</select>
+    <div class="crow"><select name="group" aria-label="Group"><option value="">Group (optional)</option>${liveGroups().map(g => `<option value="${esc(g.id)}">${esc(g.code)}</option>`).join('')}</select>
     <label class="iconbtn" aria-label="Attach a file">${ic('paperclip')}<input type="file" name="file" accept="image/*,.pdf,.csv,.xlsx,.xls,.docx,.txt" hidden></label>
     <label class="iconbtn" aria-label="Take a photo">${ic('camera')}<input type="file" name="photo" accept="image/*" capture="environment" hidden></label>
     <button class="primary" type="submit">${ic('send')} Send</button></div></form></div>
@@ -452,7 +454,7 @@ function vSettings() {
   ${card('Day and night', `<div class="seg3">${THEMES.map(([k, l, i]) => `<button class="${themeNow() === k ? 'on' : ''}" data-act="theme" data-v="${k}">${ic(i)} ${l}</button>`).join('')}</div><p class="sub">Auto follows your phone or computer.</p>`)}
   ${card('Drive sync', `<p class="sub">${api ? 'Connected to your Drive.' : 'Not connected yet.'}</p><label>Setup link (from the Drive document “lien de configuration”)</label><input id="linkIn" placeholder="https://zakariaghachi-dotcom.github.io/ofppt-hub/#/setup?api=…"><div class="actions"><button class="primary" data-act="link">Connect with this link</button><button data-act="sync">${ic('refresh')} Sync now</button></div><p class="sub">Last sync: ${last ? new Date(last).toLocaleString('en-GB') : '—'} · waiting changes: ${p.length}</p>`)}
   ${etabCard()}
-  ${card('Absence alerts', `<label>Alert from this number of absences</label><input type="number" min="1" max="10" data-act="abslimit" value="${ABS_LIMIT()}"><p class="sub">The trainee page, live quiz, backups, lesson editing and the profile photo need the sync script v7: open the Drive document “OFPPT Hub – script de synchro v7 (à copier)”.</p>`)}
+  ${card('Absence alerts', `<label>Alert from this number of absences</label><input type="number" min="1" max="10" data-act="abslimit" value="${ABS_LIMIT()}"><p class="sub">The trainee page, live quiz, backups, lesson editing and the profile photo need the sync script v8: open the Drive document “OFPPT Hub – script de synchro v8 (à copier)”.</p>`)}
   ${card('Backups', `<p class="sub">A copy of all your data is kept every day for 14 days.</p><div class="actions"><a class="btn" href="#/backups">${ic('archive')} See and restore</a></div>`)}
   ${card('Offline files', `<p class="sub">${offlineKeys.size} file(s) on this device, updated at every sync.</p><div class="actions"><button data-act="dlall">${ic('download')} Update now</button></div>`)}
   ${NATIVE ? '' : card('Install', `<p><b>Android:</b> <a class="link" href="download/OFPPT-Hub.apk">download the app (APK)</a>, then open it to install.</p><p><b>Laptop:</b> “Install” icon in the Chrome or Edge address bar.</p>`)}
@@ -483,7 +485,7 @@ function render() {
   clearInterval(liveTick);
   const R = [
     [/^#\/group\/([^/]+)\/s\/(\d+)/, m => { const g = groupById(m[1]), s = g?.sessions.find(x => x.n === +m[2]); cur = 'groups'; return s && vSession(g, s); }],
-    [/^#\/trainees(?:\/([^/]+))?/, m => { const g = (m[1] && groupById(m[1])) || DATA.groups[0]; cur = 'trainees'; return g ? vStudents(g) : empty('No group yet.'); }],
+    [/^#\/trainees(?:\/([^/]+))?/, m => { const g = (m[1] && groupById(m[1])) || liveGroups()[0]; cur = 'trainees'; return g ? vStudents(g) : empty('No group yet.'); }],
     [/^#\/group\/([^/]+)\/students(?:\/(.+))?$/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vStudents(g, m[2] && decodeURIComponent(m[2])); }],
     [/^#\/group\/([^/]+)\/t\/(.+)$/, m => { const g = groupById(m[1]), s = g && student(g, decodeURIComponent(m[2])); cur = 'groups'; return s && vTrainee(g, s); }],
     [/^#\/group\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vGroup(g); }],
@@ -520,6 +522,8 @@ function render() {
     [/^#\/claude/, () => { cur = 'claude'; return vClaude(); }],
     [/^#\/settings/, () => { cur = 'settings'; return vSettings(); }],
     [/^#\/backups/, () => { cur = 'settings'; return vBackups(); }],
+    [/^#\/week1\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'groups'; if (g) setTimeout(() => drawGroupPic(g), 30); return g && vWeek1(g); }],
+    [/^#\/close\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vClose(g); }],
     [/^#\/sendmany\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'messages'; return g && vSendMany(g); }],
     [/^#\/projector/, () => vProjector()],
     [/^#\/year/, () => { cur = 'year'; return vYear(); }],
