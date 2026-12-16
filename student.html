@@ -75,6 +75,20 @@ function login() {
     <label class="l" for="dob">Date of birth</label><input class="plain" id="dob" type="date" required>
     <p class="err">${esc(err)}</p><button class="primary" style="width:100%">Open my page</button></form></div>`;
 }
+/* my marks: published tests (/20 or /40), average /20, homework quizzes */
+const RUB = { content: 'Content', organisation: 'Organisation & time', language: 'Grammar & vocabulary', delivery: 'Voice & fluency', nonverbal: 'Body language & notes' };
+function myMarks() {
+  const pub = D.tests.filter(t => t.published && (t.mark != null || t.absent)), hw = D.sessions.filter(s => s.hwSub && s.hwSub.max);
+  if (!pub.length && !hw.length) return '';
+  const on20 = pub.filter(t => t.mark != null).map(t => +t.mark * 20 / t.max), avg = on20.length ? on20.reduce((a, b) => a + b, 0) / on20.length : null;
+  const hwAvg = hw.length ? Math.round(hw.reduce((a, s) => a + s.hwSub.score / s.hwSub.max, 0) / hw.length * 100) : null;
+  return `<h2>My marks</h2><div class="card">
+    ${pub.map(t => `<div class="row"><span class="n" style="font-size:12px">${esc(t.type)}</span><span class="t"><b>${t.format === 'Oral' ? 'Oral presentation' : 'Written test'}</b><div class="sub">${esc(fmt(t.date))}</div>
+      ${t.rubric ? `<div class="sub" style="margin-top:4px">${Object.keys(RUB).filter(k => t.rubric[k] != null).map(k => `${RUB[k]}: <b>${t.rubric[k]}/4</b>`).join(' · ')}</div>` : ''}${t.feedback ? `<div class="why">${esc(t.feedback)}</div>` : ''}</span>
+      <span class="badge ${t.absent && t.mark == null ? '' : +t.mark >= t.max / 2 ? 'ok' : 'bad'}" style="font-size:16px">${t.absent && t.mark == null ? 'Absent' : `${esc(t.mark)} / ${t.max}`}</span></div>`).join('')}
+    ${D.tests.filter(t => !t.published).map(t => `<div class="row"><span class="n" style="font-size:12px">${esc(t.type)}</span><span class="t sub">${t.date && t.date <= today() ? 'Mark not published yet' : 'Coming ' + esc(fmt(t.date))}</span></div>`).join('')}
+    <div class="kpis" style="margin-top:10px"><div class="kpi"><span>My average</span><b>${avg == null ? '—' : avg.toFixed(2)}<small style="font-size:13px"> /20</small></b></div><div class="kpi"><span>Homework</span><b>${hwAvg == null ? '—' : hwAvg + '%'}</b></div><div class="kpi"><span>Homework done</span><b>${hw.length}/${D.sessions.filter(s => s.hw).length}</b></div></div></div>`;
+}
 function vHome() {
   const next = D.sessions.find(s => !s.done), att = D.held ? Math.round((D.held - D.absences) / D.held * 100) : null;
   const tests = D.tests.map(t => `<div class="row"><span class="n" style="font-size:12px">${esc(t.type)}</span><span class="t"><b>${esc(t.type)} · ${t.format === 'Oral' ? 'Oral presentation' : 'Written test'}</b><div class="sub">${esc(fmt(t.date))} · covers ${esc(t.covers)}</div>
@@ -83,6 +97,7 @@ function vHome() {
   return `<div class="top"><div class="grow"><div class="sub">${esc(D.group.etab)} · ${esc(D.group.code)}</div><h1>Hello ${esc(D.trainee.prenom || D.trainee.name)}</h1><div class="sub">${esc(D.group.module || 'English')} · ${esc(D.teacher)}</div></div><button id="theme" aria-label="Day or night">◐</button></div>
   <div class="kpis" style="margin-top:14px"><div class="kpi"><span>Attendance</span><b>${att == null ? '—' : att + '%'}</b></div><div class="kpi"><span>Absences</span><b>${D.absences}</b></div><div class="kpi"><span>Badges</span><b>${D.badges.length}</b></div></div>
   ${next ? `<div class="card"><div class="sub">Next session</div><h3>S${next.n} · ${esc(next.title)}</h3><div>${esc(fmt(next.date))}${D.group.time ? ' · ' + esc(D.group.time) : ''}${D.group.room ? ' · room ' + esc(D.group.room) : ''}</div>${next.objective ? `<div class="sub" style="margin-top:4px">${esc(next.objective)}</div>` : ''}</div>` : ''}
+  ${myMarks()}
   <h2>Tests</h2><div class="card">${tests || '<p class="sub">No test yet.</p>'}</div>
   <div class="kpis" style="margin-top:8px"><div class="kpi"><span>My points</span><b>${D.points || 0}</b></div><div class="kpi"><span>Homework streak</span><b>${D.streak || 0} 🔥</b></div><div class="kpi"><span>Words known</span><b>${(LS.get(fcKey(), {}).known || 0)}</b></div></div>
   <button class="primary" data-live style="width:100%;margin-top:12px;padding:14px">⚡ Join the live quiz</button>
