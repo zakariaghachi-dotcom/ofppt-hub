@@ -156,7 +156,7 @@ function vReportModule(g) {
     <h3>Observations et recommandations</h3><p>${esc(g.reportNote || '') || 'Points forts : participation orale, travail en binômes et jeux pédagogiques. À renforcer : précision grammaticale et production écrite. Recommandation : poursuivre l\'anglais technique de la filière en mettant l\'accent sur la communication professionnelle.'}</p>
     <div class="fsign"><div class="sign">Visa du Directeur Pédagogique : ______________________</div>${trainerSign()}</div></section></div>`;
 }
-function docHead(title, sub, g) { const e = g ? etabOf(g) : etabs()[0]; return `<div class="small">ROYAUME DU MAROC · Office de la Formation Professionnelle et de la Promotion du Travail<br>${esc(e.dr || '')} · ${esc(e.name)}</div><div class="title">${esc(title)}</div><div>${esc(sub)} · Année ${esc(DATA.year || '')}</div><div class="kv"><div><span>Formateur</span>${esc(DATA.trainer.nom || '')}</div><div><span>Spécialité</span>Anglais</div></div>`; }
+function docHead(title, sub, g) { const e = g ? etabOf(g) : curEtab(); return `<div class="small">ROYAUME DU MAROC · Office de la Formation Professionnelle et de la Promotion du Travail<br>${esc(e.dr || '')} · ${esc(e.name)}</div><div class="title">${esc(title)}</div><div>${esc(sub)} · Année ${esc(DATA.year || '')}</div><div class="kv"><div><span>Formateur</span>${esc(DATA.trainer.nom || '')}</div><div><span>Spécialité</span>Anglais</div></div>`; }
 
 /* ---------- actions ---------- */
 document.addEventListener('click', async e => {

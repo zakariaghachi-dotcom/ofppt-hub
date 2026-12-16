@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '3.2.0';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -288,7 +288,8 @@ function reminderList() {
     d.setMinutes(d.getMinutes() + Math.round((s.hours || 5) * 60) + 60); if (d > new Date()) out.push({ id: id++, title: `${g.code} · S${s.n}: report not done yet`, body: 'Tap to mark the session done (absents, late) or speak your report.', at: d });
   }
   for (const x of deadlines()) { const d = at(x.due, '09:00'); if (d) { d.setDate(d.getDate() - 1); if (d > new Date()) out.push({ id: id++, title: `${x.g.code} · due tomorrow`, body: x.text, at: d }); } }
-  return out.slice(0, 60);
+  if (typeof fridayReminders === 'function') try { out.push(...fridayReminders(id)); } catch (e) { }
+  return out.slice(0, 64);
 }
 async function scheduleNotifications() { if (NATIVE && window.HubNative) { try { await window.HubNative.schedule(reminderList()); } catch (e) { console.warn(e); } } }
 

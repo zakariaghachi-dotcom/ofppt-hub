@@ -65,7 +65,7 @@ textarea{font:inherit;width:100%;min-height:150px;padding:12px;border-radius:12p
 const $ = s => document.querySelector(s), esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const LS = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }, del: k => localStorage.removeItem(k) };
 const fmt = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
-const SVG = { vol: '<path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/>', home: '<path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/>', book: '<path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/>', clip: '<path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z"/><path d="M9 14l2 2l4 -4"/>', bulb: '<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/>', user: '<path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/>', chev: '<path d="M9 6l6 6l-6 6"/>', back: '<path d="M15 6l-6 6l6 6"/>', refresh: '<path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>', moon: '<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/>', bolt: '<path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11"/>', phone: '<path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2"/>', star: '<path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>', cards: '<path d="M3.604 7.197l7.138 -3.109a.96 .96 0 0 1 1.27 .527l4.924 11.902a1 1 0 0 1 -.514 1.304l-7.137 3.109a.96 .96 0 0 1 -1.271 -.527l-4.924 -11.903a1 1 0 0 1 .514 -1.304z"/><path d="M15 4h1a1 1 0 0 1 1 1v3.5"/><path d="M20 6c.264 .112 .52 .217 .768 .315a1 1 0 0 1 .53 1.311l-2.298 5.374"/>', mic: '<path d="M9 2m0 3a3 3 0 0 1 3 -3h0a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3h0a3 3 0 0 1 -3 -3z"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M8 21l8 0"/><path d="M12 17l0 4"/>', quiz: '<path d="M8 9h8"/><path d="M8 13h6"/><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z"/>', smile: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10l.01 0"/><path d="M15 10l.01 0"/><path d="M9.5 15a3.5 3.5 0 0 0 5 0"/>', cal: '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/>', target: '<path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>' };
+const SVG = { wa: '<path d="M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9"/><path d="M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1"/>', redo: '<path d="M9 14l-4 -4l4 -4"/><path d="M5 10h11a4 4 0 1 1 0 8h-1"/>', clock: '<path d="M12 7v5l3 3"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0"/>', vol: '<path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/>', home: '<path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/>', book: '<path d="M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0"/><path d="M3 6l0 13"/><path d="M12 6l0 13"/><path d="M21 6l0 13"/>', clip: '<path d="M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2"/><path d="M9 3m0 2a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z"/><path d="M9 14l2 2l4 -4"/>', bulb: '<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/>', user: '<path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0"/><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/>', chev: '<path d="M9 6l6 6l-6 6"/>', back: '<path d="M15 6l-6 6l6 6"/>', refresh: '<path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>', moon: '<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z"/>', bolt: '<path d="M13 3l0 7l6 0l-8 11l0 -7l-6 0l8 -11"/>', phone: '<path d="M5 4h4l2 5l-2.5 1.5a11 11 0 0 0 5 5l1.5 -2.5l5 2v4a2 2 0 0 1 -2 2a16 16 0 0 1 -15 -15a2 2 0 0 1 2 -2"/>', star: '<path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z"/>', cards: '<path d="M3.604 7.197l7.138 -3.109a.96 .96 0 0 1 1.27 .527l4.924 11.902a1 1 0 0 1 -.514 1.304l-7.137 3.109a.96 .96 0 0 1 -1.271 -.527l-4.924 -11.903a1 1 0 0 1 .514 -1.304z"/><path d="M15 4h1a1 1 0 0 1 1 1v3.5"/><path d="M20 6c.264 .112 .52 .217 .768 .315a1 1 0 0 1 .53 1.311l-2.298 5.374"/>', mic: '<path d="M9 2m0 3a3 3 0 0 1 3 -3h0a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3h0a3 3 0 0 1 -3 -3z"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M8 21l8 0"/><path d="M12 17l0 4"/>', quiz: '<path d="M8 9h8"/><path d="M8 13h6"/><path d="M18 4a3 3 0 0 1 3 3v8a3 3 0 0 1 -3 3h-5l-5 3v-3h-2a3 3 0 0 1 -3 -3v-8a3 3 0 0 1 3 -3h12z"/>', smile: '<path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><path d="M9 10l.01 0"/><path d="M15 10l.01 0"/><path d="M9.5 15a3.5 3.5 0 0 0 5 0"/>', cal: '<path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12z"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/>', target: '<path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/>' };
 const si = (n, c = 'ico') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SVG[n] || ''}</svg>`;
 const backBar = (label = 'Back') => `<div class="backbar"><button data-back>${si('back')} ${label}</button></div>`;
 const BADGE = { speaker: 'Active speaker', team: 'Team player', idea: 'Great idea', helper: 'Helped a peer', effort: 'Great effort' };
@@ -128,6 +128,8 @@ function todoList() {
   if (last && !(D.fbDone || []).includes(last.n) && !LS.get('st.fb.' + D.group.id + '.' + last.n)) out.push(['', 'smile', `S${last.n}: how was the lesson?`, 'One minute · anonymous', `data-lesson="${last.n}"`]);
   const t = D.tests.find(x => !x.mark && x.date && x.date >= today()); if (t && t.topic) out.push(['o', 'target', `${t.type} oral: prepare your topic`, `${t.topic.t} · ${fmt(t.date)}`, 'data-tab="me"']);
   const due = D.sessions.some(s => s.done) ? dueCards().length : 0; if (due) out.push(['', 'cards', `${due} words to revise`, 'Flashcards · 3 minutes', 'data-pm="cards" data-tab="practice"']);
+  for (const s of D.sessions.filter(x => x.done && x.absent && !(D.catchup || []).includes(x.n) && (x.summary || x.recap))) out.push(['o', 'redo', `Catch up S${s.n}: you were absent`, `${s.title} · 10 minutes`, `data-catch="${s.n}"`]);
+  if (D.group.waLink && !LS.get('st.wajoin.' + D.group.id)) out.push(['', 'wa', 'Join the class WhatsApp group', 'Messages from your teacher and the class', 'data-wajoin']);
   if (!D.trainee.tel) out.push(['', 'phone', 'Add your WhatsApp number', 'For class messages from your teacher', 'data-tab="me"']);
   if (next && next.date === today()) out.push(['o', 'bolt', 'Live quiz in class', 'Tap when your teacher says so', 'data-live']);
   return out;
@@ -153,6 +155,7 @@ function vMe() {
   <h2>My tests</h2><div class="card">${tests || '<p class="sub">No test yet.</p>'}</div>
   ${D.badges.length ? `<h2>My badges</h2><div class="card">${D.badges.map(b => `<span class="badge ok" style="margin:3px">${si('star', 'ico')} ${esc(BADGE[b] || b)}</span>`).join('')}</div>` : ''}
   <h2>My WhatsApp number</h2><div class="card"><form id="telf"><p class="sub" style="margin-top:0">${D.trainee.tel ? 'Saved: <b>' + esc(D.trainee.tel) + '</b>. You can change it.' : 'Add your number so your teacher can send you class messages (homework, tests, absences). Only your teacher sees it.'}</p><input class="plain" id="telin" type="tel" inputmode="tel" placeholder="06 12 34 56 78" value="${esc(D.trainee.tel || '')}"><button class="primary" style="width:100%;margin-top:8px">${D.trainee.tel ? 'Update my number' : 'Save my number'}</button></form></div>
+  ${D.teacherWa ? `<h2>My teacher on WhatsApp</h2><div class="card"><p class="sub" style="margin-top:0">Write to your teacher with the WhatsApp username <b>${esc(D.teacherWa)}</b> (no phone number needed).</p><a class="btn primary" style="display:flex;justify-content:center;gap:8px;align-items:center" href="${esc(waUrl())}" target="_blank" rel="noopener">${si('wa')} Message ${esc(D.teacherWa)}</a>${D.group.waLink ? `<a class="btn" style="display:flex;justify-content:center;gap:8px;align-items:center;margin-top:8px" href="${esc(D.group.waLink)}" target="_blank" rel="noopener" data-wajoin>${si('wa')} Class WhatsApp group</a>` : ''}</div>` : ''}
   <h2>Ask my teacher</h2><div class="card"><form id="askf"><textarea id="askt" placeholder="Your question about the lessons, homework or tests…" style="min-height:90px"></textarea><button class="primary" style="width:100%;margin-top:8px">Send my question</button></form>
     ${(D.questions || []).slice().reverse().map(q => `<div class="qa"><div><b>Me:</b> ${esc(q.text)}</div><div class="a">${q.answer ? '<b>Teacher:</b> ' + esc(q.answer) : '<span class="sub">Waiting for an answer…</span>'}</div></div>`).join('')}</div>
   ${(D.faq || []).length ? `<h2>Questions from the class</h2><div class="card">${D.faq.map(q => `<div class="qa"><div><b>Q:</b> ${esc(q.text)}</div><div class="a"><b>A:</b> ${esc(q.answer)}</div></div>`).join('')}</div>` : ''}
@@ -206,7 +209,7 @@ function vSummary(s) {
   ${r.homework ? `<h2>Homework</h2><p>${esc(r.homework)}</p>` : ''}</div>`;
 }
 /* ---------- homework ---------- */
-const KIND = { vocab: 'Vocabulary', grammar: 'Grammar', functions: 'Useful language', reading: 'Reading', listening: 'Listening', writing: 'Writing' };
+const KIND = { vocab: 'Vocabulary', grammar: 'Grammar', functions: 'Useful language', reading: 'Reading', listening: 'Listening', writing: 'Writing', speaking: 'Speaking' };
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 function hwState(s) { if (s.hwSub) return ['ok', `Done · ${s.hwSub.score}/${s.hwSub.max}`]; if (!s.hw.open) return ['', 'Closed']; if (s.hw.due && today() > s.hw.due) return ['bad', 'Late · do it now']; return ['warn', s.hw.due ? `To do · by ${fmt(s.hw.due)}` : 'To do']; }
 function vHomework() {
@@ -228,11 +231,14 @@ function vDoHw(s) {
     if (it.t === 'type') return `<div class="item">${head}<div class="q">${esc(it.q)}</div><input class="plain" data-type="${i}" value="${esc(a || '')}" ${done ? 'disabled' : ''} autocomplete="off">${done ? `<div class="why"><span class="badge ${mark(i) ? 'ok' : 'bad'}">${mark(i) ? 'Right' : 'Answer: ' + esc((it.a || [])[0] || '')}</span> ${esc(it.why || '')}</div>` : ''}</div>`;
     if (it.t === 'listen') return `<div class="item">${head}<div class="q">${esc(it.q || 'Listen and answer.')}</div><div class="listen"><button data-say="${i}">▶ Listen</button><button data-say="${i}" data-slow>▶ Slowly</button></div>${done ? `<details><summary class="sub">Show the text</summary><p>${esc(it.text)}</p></details>` : ''}
       ${(it.qs || []).map((x, j) => `<div style="margin-top:8px"><b>${esc(x.q)}</b>${opts(x.q, x.o, x.c, i, j, (a || [])[j])}</div>`).join('')}</div>`;
+    if (it.t === 'speak') return `<div class="item">${head}<div class="q">${esc(it.prompt)}</div><div class="sub">Speak for ${it.sec ? 'up to ' + it.sec + ' seconds' : 'about one minute'}${it.pts ? ` · ${it.pts} points` : ''}</div>
+      ${done ? `<div class="badge ok">🎤 Recording sent</div>` : REC && REC.i === i ? `<button class="primary rec" data-stoprec style="width:100%;margin-top:8px">⏹ Stop · recording…</button>` : a && typeof a === 'object' && a.audio ? `<div class="badge ok">🎤 Recording ready · ${a.sec || 0} s</div>${a.url ? `<audio controls src="${a.url}" style="width:100%;margin-top:6px"></audio>` : ''}<button data-recsp="${i}" style="margin-top:6px">${si('redo', 'ico sm')} Record again</button>` : `<button class="primary" data-recsp="${i}" style="width:100%;margin-top:8px">${si('mic', 'ico sm')} Record my answer</button><div class="sub">Find a quiet place. Speak clearly; you can listen and record again before sending.</div>`}
+      ${done ? `<div class="why">${res.wMark != null ? `<span class="badge ok">Teacher's mark: ${res.wMark}/${res.wMax || it.pts || ''}</span> ${esc(res.wNote || '')}` : 'Your teacher will listen and mark it.'}</div>` : ''}</div>`;
     if (it.t === 'write') return `<div class="item">${head}<div class="q">${esc(it.prompt)}</div><div class="sub">At least ${it.min || 40} words${it.pts ? ` · ${it.pts} points` : ''}</div>${a && typeof a === 'object' ? `<div class="badge ok">📷 Photo of my writing ${done ? 'sent' : 'ready'}</div>${done ? '' : ` <button data-unphoto="${i}">Remove</button>`}` : `<textarea data-write="${i}" ${done ? 'disabled' : ''}>${esc(a || '')}</textarea><div class="sub" id="wc${i}">${words(a)} words</div>${done ? '' : `<label class="btn" style="display:inline-block;margin-top:6px">📷 Or send a photo of my writing<input type="file" accept="image/*" capture="environment" data-photo="${i}" hidden></label>`}`}
       ${done ? `<div class="why">${res.wMark != null ? `<span class="badge ok">Teacher's mark: ${res.wMark}/${res.wMax || it.pts || ''}</span> ${esc(res.wNote || '')}` : 'Your teacher will mark your writing.'}</div>` : ''}</div>`;
     return ''; }).join('');
   return `${backBar()}<div class="sub">S${s.n} · Homework${hw.due ? ` · by ${esc(fmt(hw.due))}` : ''}</div><h1>${esc(hw.title || s.title)}</h1>
-  ${done ? `<div class="card center"><div class="sub">Your score${res.late ? ' (late)' : ''}</div><div style="font-size:44px;font-weight:800;color:var(--teal)">${res.score}/${res.max}</div>${res.wMax ? `<div class="sub">+ writing ${res.wMark != null ? res.wMark : '…'}/${res.wMax}</div>` : ''}</div>` : ''}
+  ${done ? `<div class="card center"><div class="sub">Your score${res.late ? ' (late)' : ''}</div><div style="font-size:44px;font-weight:800;color:var(--teal)">${res.score}/${res.max}</div>${res.wMax ? `<div class="sub">+ teacher's part ${res.wMark != null ? res.wMark : '…'}/${res.wMax}</div>` : ''}</div>` : ''}
   <div class="card">${items}</div>
   ${done ? '' : `<div class="sticky"><button class="primary" data-submit="${s.n}" style="width:100%;padding:14px" ${busy ? 'disabled' : ''}>${busy ? 'Sending…' : 'Send my homework'}</button></div>`}`;
 }
@@ -293,12 +299,12 @@ function vLive() {
     ${!s.open ? `<p style="font-size:18px">${mine == null ? 'Too late!' : mine === L.correct ? '✓ Right!' : '✗ Not this time'}</p>` : mine != null ? '<p class="sub">Answer sent. Wait for the others…</p>' : ''}</div>`;
 }
 async function submitHw(n) {
-  const s = D.sessions.find(x => x.n === n), A = view.ans || [], miss = s.hw.items.map((it, i) => { const a = A[i]; if (it.t === 'write') return !(a && typeof a === 'object') && words(a) < Math.min(10, it.min || 40); if (it.t === 'listen') return (it.qs || []).some((x, j) => (a || [])[j] == null); return a == null || a === ''; }).filter(Boolean).length;
+  const s = D.sessions.find(x => x.n === n), A = view.ans || [], miss = s.hw.items.map((it, i) => { const a = A[i]; if (it.t === 'speak') return !(a && a.audio); if (it.t === 'write') return !(a && typeof a === 'object') && words(a) < Math.min(10, it.min || 40); if (it.t === 'listen') return (it.qs || []).some((x, j) => (a || [])[j] == null); return a == null || a === ''; }).filter(Boolean).length;
   if (!confirm(miss ? `${miss} question(s) are not answered. Send anyway? You cannot change it after.` : 'Send your homework? You cannot change it after.')) return;
   busy = true; render();
-  try { const id = LS.get('st.id', {}), r = await (await fetch(LS.get('st.api'), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'hwsubmit', ...id, n, ans: A }) })).json();
+  try { const id = LS.get('st.id', {}), r = await (await fetch(LS.get('st.api'), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'hwsubmit', ...id, n, ans: A.map(a => a && a.url ? { audio: a.audio, mime: a.mime, sec: a.sec, transcript: a.transcript } : a) }) })).json();
     busy = false; if (r.error) { alert(r.error === 'done' ? 'You already sent this homework.' : r.error === 'closed' ? 'This homework is closed.' : 'Not sent: sign in again.'); return load(); }
-    LS.del(`st.hw.${D.group.id}.${n}`); s.hwSub = { at: new Date().toISOString(), score: r.score, max: r.max, marks: r.marks, ans: A, late: false, wMark: null, wMax: s.hw.items.filter(i => i.t === 'write').reduce((t, i) => t + (+i.pts || 0), 0) || null }; s.hw = r.hw; LS.set('st.data', D); view.ans = null; render(); scrollTo(0, 0);
+    LS.del(`st.hw.${D.group.id}.${n}`); s.hwSub = { at: new Date().toISOString(), score: r.score, max: r.max, marks: r.marks, ans: A, late: false, wMark: null, wMax: s.hw.items.filter(i => i.t === 'write' || i.t === 'speak').reduce((t, i) => t + (+i.pts || 0), 0) || null }; s.hw = r.hw; LS.set('st.data', D); view.ans = null; render(); scrollTo(0, 0);
   } catch { busy = false; alert('No connection: your answers are kept on this phone. Try again.'); render(); }
 }
 function newQuiz(n) { const pool = D.sessions.filter(s => s.done && (n === 'all' || s.n === +n)).flatMap(s => s.practice.map(q => ({ ...q, s: s.n }))); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; } quiz = { list: pool.slice(0, 10), i: 0, score: 0, ans: null, from: n }; }
@@ -307,23 +313,118 @@ function vPractice() {
   if (!done.length) return `<h1>Practice</h1><div class="card sub">Practice questions appear after your first session.</div>`;
   if (pmode === 'cards') return vCards();
   if (pmode === 'say') return vSay();
+  if (pmode === 'mist') return vMistakes();
+  if (pmode === 'mock') return vMock();
   if (pmode === 'quizmenu') return `${backBar()}<h1>Quiz</h1><p class="sub">10 questions on vocabulary, grammar and useful phrases. As many times as you like.</p><div class="card"><button class="primary" data-q="all" style="width:100%;margin-bottom:8px">All my sessions</button>${done.map(s => `<button data-q="${s.n}" style="width:100%;margin:4px 0;text-align:left">S${s.n} · ${esc(s.title)}</button>`).join('')}</div>`;
   if (!quiz) { const due = dueCards().length; return `<h1>Practice</h1><p class="sub">A few minutes a day makes a big difference.</p><div class="tiles">
     <button class="tile" data-pm="cards"><span class="ti">${si('cards')}</span><span><b>Flashcards</b><span class="sub">${due ? due + ' words for today' : 'All done for today ✓'}</span></span></button>
     <button class="tile" data-pm="quizmenu"><span class="ti">${si('quiz')}</span><span><b>Quiz</b><span class="sub">10 questions · words, grammar, phrases</span></span></button>
-    <button class="tile" data-pm="say"><span class="ti">${si('mic')}</span><span><b>Pronunciation</b><span class="sub">Say the words · the phone listens</span></span></button></div>`; }
+    <button class="tile" data-pm="say"><span class="ti">${si('mic')}</span><span><b>Pronunciation</b><span class="sub">Say the words · the phone listens</span></span></button>
+    <button class="tile" data-pm="mist"><span class="ti ${allMistakes().length ? 'o' : ''}">${si('redo')}</span><span><b>My mistakes</b><span class="sub">${allMistakes().length ? allMistakes().length + ' to fix' : 'Nothing to fix ✓'}</span></span></button>
+    <button class="tile" data-pm="mock"><span class="ti">${si('target')}</span><span><b>Practice test</b><span class="sub">${esc(mockInfo().label)}</span></span></button></div>`; }
   if (quiz.i >= quiz.list.length) return `<h1>Practice</h1><div class="card center"><div class="sub">Your score</div><div style="font-size:48px;font-weight:800;color:var(--teal)">${quiz.score}/${quiz.list.length}</div><p>${quiz.score >= 8 ? 'Excellent!' : quiz.score >= 5 ? 'Good work — try again to beat it.' : 'Keep practising: look at the lesson words again.'}</p><button class="primary" data-q="${quiz.from}">Again</button> <button data-q="menu">Other sessions</button></div>`;
   const q = quiz.list[quiz.i];
   return `<h1>Practice</h1><div class="sub">Question ${quiz.i + 1}/${quiz.list.length} · S${q.s} · ${esc(q.k)}</div><div class="card"><div class="q">${esc(q.q)}</div>${q.o.map((o, i) => `<button class="opt ${quiz.ans != null ? (i === q.c ? 'ok' : i === quiz.ans ? 'no' : '') : ''}" data-a="${i}" ${quiz.ans != null ? 'disabled' : ''}>${'ABC'[i]}. ${esc(o)}</button>`).join('')}
     ${quiz.ans != null ? `${q.why ? `<div class="why">${esc(q.why)}</div>` : ''}<button class="primary" data-next style="margin-top:10px;width:100%">${quiz.i + 1 < quiz.list.length ? 'Next' : 'See my score'}</button>` : ''}</div>`;
+}
+
+/* ---------- v3.2: teacher on WhatsApp, catch-up, my mistakes, practice test, speaking homework ---------- */
+const waUrl = () => 'https://wa.me/' + String(D.teacherWa || '').replace(/^@/, '');
+const mKey = k => `st.${k}.${D.group.id}`;
+function allMistakes() {
+  const fixed = new Set(LS.get(mKey('mfix'), [])), seen = new Set(), out = [];
+  for (const m of (D.mistakes || []).concat(LS.get(mKey('mist'), []))) { if (fixed.has(m.q) || seen.has(m.q)) continue; seen.add(m.q); out.push(m); }
+  return out;
+}
+function addMistake(q) { const l = LS.get(mKey('mist'), []).filter(x => x.q !== q.q); l.push({ q: q.q, o: q.o, c: q.c, why: q.why || '', k: q.k, s: q.s }); LS.set(mKey('mist'), l.slice(-80)); LS.set(mKey('mfix'), LS.get(mKey('mfix'), []).filter(x => x !== q.q)); }
+function fixMistake(q) { LS.set(mKey('mist'), LS.get(mKey('mist'), []).filter(x => x.q !== q.q)); const f = LS.get(mKey('mfix'), []); if (!f.includes(q.q)) f.push(q.q); LS.set(mKey('mfix'), f.slice(-300)); }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function vMistakes() {
+  const l = allMistakes(), mc = l.filter(m => m.o);
+  return `${backBar()}<h1>My mistakes</h1><p class="sub">Questions you got wrong in homework and quizzes. Get one right and it leaves the list.</p>
+  ${mc.length ? `<button class="primary" data-mistq style="width:100%;margin-bottom:10px">${si('redo', 'ico sm')} Practise them (${Math.min(10, mc.length)} questions)</button>` : ''}
+  <div class="card">${l.length ? l.slice().reverse().map(m => `<div class="qa"><div><span class="sub">S${m.s || ''} · ${esc(KIND[m.k] || m.k || '')}</span><br><b>${esc(m.q)}</b></div><div class="a">${m.o ? 'Answer: <b>' + esc(m.o[m.c]) + '</b>' : 'Answer: <b>' + esc(m.a || '') + '</b>'}${m.why ? ` · ${esc(m.why)}` : ''}</div></div>`).join('') : '<p class="sub" style="margin:0">No mistakes to fix. Well done! 🎉</p>'}</div>`;
+}
+function mockInfo() {
+  const t = D.tests.find(x => x.date && x.date >= today() && x.mark == null && x.format !== 'Oral'), nums = t ? (String(t.covers || '').match(/\d+/g) || []).map(Number) : [];
+  const maxN = nums.length ? Math.max(...nums) : 99, efm = t && t.type === 'EFM', n = efm ? 30 : 20;
+  const pool = D.sessions.filter(s => s.done && s.n <= maxN).flatMap(s => (s.practice || []).map(q => ({ ...q, s: s.n })));
+  const type = t ? t.type : 'Revision', best = (D.mocks || {})[type];
+  return { t, type, n: Math.min(n, pool.length), min: efm ? 30 : 20, pool, best, label: t ? `${t.type} · ${fmt(t.date)} · ${Math.min(n, pool.length)} questions` : `Revision · ${Math.min(20, pool.length)} questions` };
+}
+function vMock() {
+  const m = mockInfo();
+  return `${backBar()}<h1>Practice test</h1><div class="card"><b>${m.t ? `Get ready for ${esc(m.t.type)} (${esc(fmt(m.t.date))})` : 'Revision test'}</b><p class="sub">${m.n} questions from ${m.t ? 'the sessions of the test' : 'all your sessions'} · ${m.min} minutes · like the real test: you see the answers at the end.</p>
+  ${m.best ? `<p>Your best: <b>${m.best.best}/${m.best.max}</b> · ${m.best.tries} try(s)</p>` : ''}${m.n >= 5 ? `<button class="primary" data-mockgo style="width:100%">${si('clock', 'ico sm')} Start</button>` : '<p class="sub">Not enough questions yet.</p>'}</div>`;
+}
+let mockT = null;
+function startQuiz(kind, list, extra) { quiz = { kind, list, i: 0, score: 0, ans: null, wrong: [], t0: Date.now(), ...extra }; clearInterval(mockT);
+  if (kind === 'mock') mockT = setInterval(() => { const el = $('#mockT'); if (!quiz || quiz.kind !== 'mock') return clearInterval(mockT); const left = quiz.min * 60 - Math.round((Date.now() - quiz.t0) / 1000); if (left <= 0) { quiz.i = quiz.list.length; quizDone(); render(); return; } if (el) el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; }, 1000);
+  scrollTo(0, 0); render(); }
+function quizDone() { clearInterval(mockT); if (quiz.posted) return; quiz.posted = true;
+  if (quiz.kind === 'mock') { quiz.wrong.forEach(addMistake); D.mocks = D.mocks || {}; const o = D.mocks[quiz.type] || { best: 0, tries: 0 }; D.mocks[quiz.type] = { score: quiz.score, max: quiz.list.length, best: Math.max(o.best, quiz.score), tries: o.tries + 1 }; LS.set('st.data', D); post({ action: 'mock', type: quiz.type, score: quiz.score, max: quiz.list.length }).catch(() => { }); }
+  if (quiz.kind === 'catch' && quiz.score >= Math.ceil(quiz.list.length / 2)) { D.catchup = (D.catchup || []).concat(quiz.n); LS.set('st.data', D); post({ action: 'catchup', n: quiz.n, score: quiz.score, max: quiz.list.length }).catch(() => { }); }
+}
+function vQuizX() {
+  const Q = quiz, title = Q.kind === 'mock' ? `Practice test · ${Q.type}` : Q.kind === 'catch' ? `Catch up S${Q.n}` : 'My mistakes';
+  if (Q.i >= Q.list.length) { const pc = Q.list.length ? Q.score / Q.list.length : 0, msg = pc >= .8 ? 'Excellent!' : pc >= .5 ? 'Good work.' : 'Keep practising.';
+    return `<div class="backbar"><button data-qx>${si('back')} Back</button></div><h1>${esc(title)}</h1><div class="card center"><div class="sub">Your score</div><div style="font-size:48px;font-weight:800;color:var(--teal)">${Q.score}/${Q.list.length}</div>
+      ${Q.kind === 'mock' ? `<div class="sub">on 20: <b>${(pc * 20).toFixed(1)}</b> · ${Math.round((Date.now() - Q.t0) / 60000)} min</div>` : ''}<p>${msg}${Q.kind === 'catch' ? (pc >= .5 ? ' You have caught up with this session ✓' : ' Read the summary again and retry.') : ''}${Q.kind === 'mock' && Q.wrong.length ? ` Your ${Q.wrong.length} mistakes are now in “My mistakes”.` : ''}</p></div>
+      ${Q.kind === 'mock' ? `<div class="card">${Q.list.map((q, k) => `<div class="qa"><div><b>${k + 1}. ${esc(q.q)}</b></div><div class="a">${q.mine === q.c ? '✓' : '✗ ' + (q.mine == null ? 'no answer' : esc(q.o[q.mine])) + ' →'} <b>${esc(q.o[q.c])}</b></div></div>`).join('')}</div>` : ''}`; }
+  const q = Q.list[Q.i], mock = Q.kind === 'mock';
+  return `<div class="backbar"><button data-qx>${si('back')} ${mock ? 'Stop' : 'Back'}</button>${mock ? `<span class="badge warn" style="margin-left:auto">${si('clock', 'ico sm')} <span id="mockT">${Q.min}:00</span></span>` : ''}</div><h1>${esc(title)}</h1><div class="sub">Question ${Q.i + 1}/${Q.list.length} · ${esc(KIND[q.k] || q.k || '')}</div>
+  <div class="card"><div class="q">${esc(q.q)}</div>${q.o.map((o, i) => mock ? `<button class="opt ${q.mine === i ? 'sel' : ''}" data-mk="${i}">${'ABC'[i]}. ${esc(o)}</button>` : `<button class="opt ${Q.ans != null ? (i === q.c ? 'ok' : i === Q.ans ? 'no' : '') : ''}" data-a="${i}" ${Q.ans != null ? 'disabled' : ''}>${'ABC'[i]}. ${esc(o)}</button>`).join('')}
+  ${mock ? `<div style="display:flex;gap:8px;margin-top:10px">${Q.i ? '<button data-mprev style="flex:1">Previous</button>' : ''}<button class="primary" data-mnext style="flex:2">${Q.i + 1 < Q.list.length ? 'Next' : 'Finish the test'}</button></div>` : Q.ans != null ? `${q.why ? `<div class="why">${esc(q.why)}</div>` : ''}<button class="primary" data-next style="margin-top:10px;width:100%">${Q.i + 1 < Q.list.length ? 'Next' : 'See my score'}</button>` : ''}</div>`;
+}
+function vCatch(s) {
+  const v = (s.recap || {}).vocab || [], ok = (D.catchup || []).includes(s.n), sm = s.summary || {};
+  return `${backBar()}<div class="hero"><div class="sub">S${s.n} · ${esc(fmt(s.date))} · you were absent</div><h1>Catch up: ${esc(s.title)}</h1><div class="sub">${ok ? 'Done ✓ — you can still revise it.' : 'Three steps, about 10 minutes.'}</div></div>
+  <div class="card"><b>1 · What we learnt</b>${(sm.objectives || []).length ? `<ul>${sm.objectives.map(o => `<li>${esc(o)}</li>`).join('')}</ul>` : s.objective ? `<p>${esc(s.objective)}</p>` : ''}<button data-sum="${s.n}">${si('book', 'ico sm')} Read the full summary</button></div>
+  ${v.length ? `<div class="card"><b>2 · Key words</b> <span class="sub">tap to see the French</span><div class="voc" style="margin-top:8px">${v.map(x => `<div class="flip" data-flip><div class="vt"><b>${esc(x.term)}</b><button class="say" data-sayw="${esc(x.term)}" aria-label="Listen">${si('vol', 'ico sm')}</button></div><div class="fr">${esc(x.fr)}</div></div>`).join('')}</div></div>` : ''}
+  <div class="card"><b>3 · Check yourself</b><p class="sub">5 questions. Get 3 right and your teacher sees you caught up.</p>${(s.practice || []).length ? `<button class="primary" data-cq="${s.n}" style="width:100%">${si('quiz', 'ico sm')} Start the quiz</button>` : '<p class="sub">No questions for this session.</p>'}</div>
+  ${s.hw && s.hw.open && !s.hwSub ? `<div class="card"><b>Homework</b><p class="sub">Don't forget the homework of this session.</p><button data-hw="${s.n}">${si('clip', 'ico sm')} Do the homework</button></div>` : ''}`;
+}
+let REC = null;
+async function startRec(i) {
+  if (!navigator.mediaDevices || !window.MediaRecorder) return alert('Recording does not work in this browser. Open the page in Chrome.');
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return alert('Allow the microphone to record your answer.'); }
+  const s = D.sessions.find(x => x.n === view.n), it = s.hw.items[i], mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].find(m => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+  const mr = new MediaRecorder(st, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : {}), chunks = [];
+  REC = { i, mr, chunks, t0: Date.now(), tr: '' };
+  mr.ondataavailable = e => e.data && e.data.size && chunks.push(e.data);
+  mr.onstop = async () => { st.getTracks().forEach(t => t.stop()); const r0 = REC; REC = null; const blob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
+    const b64 = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(blob); });
+    view.ans = view.ans || []; view.ans[i] = { audio: b64, mime: blob.type, sec: Math.round((Date.now() - r0.t0) / 1000), transcript: r0.tr.trim(), url: URL.createObjectURL(blob) };
+    try { LS.set(`st.hw.${D.group.id}.${view.n}`, view.ans.map(a => a && a.url ? { audio: a.audio, mime: a.mime, sec: a.sec, transcript: a.transcript } : a)); } catch { }
+    const y = scrollY; render(); scrollTo(0, y); };
+  mr.start(1000);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) try { const r = new SR(); r.lang = 'en-GB'; r.continuous = true; r.interimResults = false; r.onresult = e => { for (let k = e.resultIndex; k < e.results.length; k++) if (e.results[k].isFinal && REC) REC.tr += ' ' + e.results[k][0].transcript; }; r.onend = () => { if (REC && REC.mr.state === 'recording' && REC.sr === r) try { r.start(); } catch { } }; r.start(); REC.sr = r; } catch { }
+  REC.to = setTimeout(stopRec, (it.sec || 90) * 1000);
+  const y = scrollY; render(); scrollTo(0, y);
+}
+function stopRec() { if (!REC) return; clearTimeout(REC.to); const r = REC, sr = r.sr; r.sr = null; try { sr && sr.stop(); } catch { } setTimeout(() => { if (r.mr.state !== 'inactive') r.mr.stop(); }, 400); }
+function extraClick(t, e) {
+  if (t.dataset.catch) { view = { kind: 'catch', n: +t.dataset.catch }; scrollTo(0, 0); render(); return true; }
+  if (t.dataset.cq) { const s = D.sessions.find(x => x.n === +t.dataset.cq); startQuiz('catch', shuffle((s.practice || []).map(q => ({ ...q, s: s.n }))).slice(0, 5), { n: s.n }); return true; }
+  if ('mistq' in t.dataset) { startQuiz('mist', shuffle(allMistakes().filter(m => m.o)).slice(0, 10)); return true; }
+  if ('mockgo' in t.dataset) { const m = mockInfo(); startQuiz('mock', shuffle(m.pool.slice()).slice(0, m.n).map(q => ({ ...q, mine: null })), { type: m.type, min: m.min }); return true; }
+  if (t.dataset.mk != null && quiz) { quiz.list[quiz.i].mine = +t.dataset.mk; render(); return true; }
+  if ('mnext' in t.dataset && quiz) { if (quiz.i + 1 >= quiz.list.length) { const left = quiz.list.filter(q => q.mine == null).length; if (left && !confirm(`${left} question(s) without an answer. Finish anyway?`)) return true; quiz.score = quiz.list.filter(q => q.mine === q.c).length; quiz.wrong = quiz.list.filter(q => q.mine !== q.c); quiz.i = quiz.list.length; quizDone(); } else quiz.i++; scrollTo(0, 0); render(); return true; }
+  if ('mprev' in t.dataset && quiz) { quiz.i = Math.max(0, quiz.i - 1); render(); return true; }
+  if ('qx' in t.dataset) { if (quiz && quiz.kind === 'mock' && quiz.i < quiz.list.length && !confirm('Stop the test? Your answers will be lost.')) return true; const k = quiz && quiz.kind; clearInterval(mockT); quiz = null; if (k === 'catch') { } else { tab = 'practice'; pmode = k === 'mock' ? 'mock' : 'mist'; } scrollTo(0, 0); render(); return true; }
+  if ('wajoin' in t.dataset) { LS.set('st.wajoin.' + D.group.id, 1); if (t.tagName !== 'A') { open(D.group.waLink, '_blank'); render(); } else setTimeout(render, 300); return true; }
+  if (t.dataset.recsp != null) { startRec(+t.dataset.recsp); return true; }
+  if ('stoprec' in t.dataset) { stopRec(); return true; }
+  return false;
 }
 function render() {
   const app = $('#app'), tabs = $('#tabs');
   if (!D) { app.innerHTML = login(); tabs.hidden = true; } else {
     document.documentElement.style.setProperty('--teal', D.group.color || '#1F7A80');
     const vs = view && D.sessions.find(x => x.n === view.n);
-    const sub = !!(view && (view.kind === 'live' || vs));
-    app.innerHTML = view && view.kind === 'live' ? vLive() : vs && view.kind === 'lesson' ? vLesson(vs) : vs && view.kind === 'sum' ? vSummary(vs) : vs && view.kind === 'hw' ? vDoHw(vs) : tab === 'lessons' ? vLessons() : tab === 'homework' ? vHomework() : tab === 'practice' ? vPractice() : tab === 'me' ? vMe() : vHome();
+    const sub = !!(view && (view.kind === 'live' || vs)) || !!(quiz && quiz.kind);
+    app.innerHTML = quiz && quiz.kind ? vQuizX() : view && view.kind === 'live' ? vLive() : vs && view.kind === 'catch' ? vCatch(vs) : vs && view.kind === 'lesson' ? vLesson(vs) : vs && view.kind === 'sum' ? vSummary(vs) : vs && view.kind === 'hw' ? vDoHw(vs) : tab === 'lessons' ? vLessons() : tab === 'homework' ? vHomework() : tab === 'practice' ? vPractice() : tab === 'me' ? vMe() : vHome();
     app.classList.toggle('sub-view', sub);
     const todo = D.sessions.filter(x => x.hw && x.hw.open && !x.hwSub).length;
     tabs.hidden = sub; tabs.innerHTML = [['home', 'Home', 'home'], ['lessons', 'Lessons', 'book'], ['homework', 'Homework', 'clip', todo], ['practice', 'Practice', 'bulb'], ['me', 'Me', 'user']].map(([k, l, i, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${si(i)}${n ? `<span class="dot">${n}</span>` : ''}${l}</button>`).join('');
@@ -349,7 +450,7 @@ document.addEventListener('click', e => {
   if (t.dataset.lesson) { view = { kind: 'lesson', n: +t.dataset.lesson }; scrollTo(0, 0); return render(); }
   if (t.dataset.sum) { view = { kind: 'sum', n: +t.dataset.sum, from: view && view.kind === 'lesson' ? view.n : null }; scrollTo(0, 0); return render(); }
   if (t.dataset.hw) { view = { kind: 'hw', n: +t.dataset.hw, from: view && view.kind === 'lesson' ? view.n : null }; scrollTo(0, 0); return render(); }
-  if ('back' in t.dataset) { clearTimeout(liveT); view = view && view.from ? { kind: 'lesson', n: view.from } : null; scrollTo(0, 0); return render(); }
+  if ('back' in t.dataset) { clearTimeout(liveT); if (!view) { pmode = null; quiz = null; card = null; } view = view && view.from ? { kind: 'lesson', n: view.from } : null; scrollTo(0, 0); return render(); }
   if ('print' in t.dataset) return print();
   if (t.dataset.say != null) { const s = D.sessions.find(x => x.n === view.n); return say(s.hw.items[+t.dataset.say].text, 'slow' in t.dataset); }
   if (t.dataset.ans != null && view && view.kind === 'hw') { const i = +t.dataset.ans, v = +t.dataset.v; view.ans = view.ans || []; if (t.dataset.sub != null) { const a = Array.isArray(view.ans[i]) ? view.ans[i] : []; a[+t.dataset.sub] = v; view.ans[i] = a; } else view.ans[i] = v; LS.set(`st.hw.${D.group.id}.${view.n}`, view.ans); const y = scrollY; render(); scrollTo(0, y); return; }
@@ -371,8 +472,9 @@ document.addEventListener('click', e => {
   if ('flip' in t.dataset) return t.classList.toggle('on');
   if ('open' in t.dataset) return t.parentElement.classList.toggle('open');
   if (t.dataset.q) { if (t.dataset.q === 'menu') quiz = null; else newQuiz(t.dataset.q); return render(); }
-  if (t.dataset.a != null && quiz && quiz.ans == null) { quiz.ans = +t.dataset.a; if (quiz.ans === quiz.list[quiz.i].c) quiz.score++; return render(); }
-  if ('next' in t.dataset) { quiz.i++; quiz.ans = null; return render(); }
+  if (t.dataset.a != null && quiz && quiz.ans == null) { quiz.ans = +t.dataset.a; const q = quiz.list[quiz.i]; if (quiz.ans === q.c) { quiz.score++; if (quiz.kind === 'mist') fixMistake(q); } else if (quiz.kind !== 'mock') addMistake(q); else quiz.wrong.push(q); return render(); }
+  if ('next' in t.dataset) { quiz.i++; quiz.ans = null; if (quiz.kind && quiz.i >= quiz.list.length) quizDone(); return render(); }
+  if (extraClick(t, e)) return;
 });
 render(); load();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('student-sw.js', { scope: './student.html' }).catch(() => { });

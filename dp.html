@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1F7A80"><meta name="robots" content="noindex">
+<title>Suivi des groupes d'anglais</title><link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#EEF4F7;--card:#fff;--ink:#14233A;--faint:#6B7A8C;--tint:#E3EEF1;--teal:#1F7A80;--line:#E2EAEE;--ok:#2E8B57;--warn:#D9822B;--bad:#C0392B}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}h1{margin:4px 0;font-size:24px}h2{margin:0 0 4px;font-size:20px}h3{margin:16px 0 6px;font-size:15px}.sub{color:var(--faint);font-size:13px}
+.top{display:flex;gap:14px;align-items:center}.top img{height:46px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 1px 2px rgba(20,35,58,.06),0 6px 20px rgba(20,35,58,.06);border-top:5px solid var(--c,var(--teal))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}.kpi{background:var(--tint);border-radius:14px;padding:10px 12px}.kpi span{display:block;font-size:12px;color:var(--faint)}.kpi b{font-size:20px}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--c,var(--teal))}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{background:#F4F8FA;font-weight:600;white-space:nowrap}
+.ok{color:var(--ok);font-weight:600}.warn{color:var(--warn);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.tabs button{font:inherit;border:0;border-radius:10px;padding:7px 12px;background:var(--tint);cursor:pointer}.tabs button.on{background:var(--c,var(--teal));color:#fff}
+@media print{body{background:#fff}.card{box-shadow:none;border:1px solid var(--line);break-inside:avoid}.tabs,.noprint{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="card">Chargement…</div></div>
+<script>
+'use strict';
+/* Page de suivi en lecture seule pour le Directeur Pédagogique : dp.html#a=<script>&t=<jeton>. Les données viennent du script, rien n'est stocké ici. */
+const $ = s => document.querySelector(s), esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const H = new URLSearchParams(location.hash.slice(1)), api = H.get('a'), tok = H.get('t');
+const fr = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—';
+const note = (v, max) => v == null ? '—' : `<span class="${v >= max / 2 ? 'ok' : 'bad'}">${String(v).replace('.', ',')}</span>`;
+let D = null, sel = {};
+function group(g, i) {
+  const done = g.seances.filter(s => s.realisee).length, pc = g.heuresPrevues ? Math.min(100, Math.round(g.heuresRealisees / g.heuresPrevues * 100)) : 0, v = sel[i] || 'prog';
+  const prog = `<div class="tbl"><table><tr><th>Séance</th><th>Contenu</th><th>Prévue</th><th>Réalisée</th><th>Heures</th><th>Absents</th></tr>${g.seances.map(s => `<tr><td>S${s.n}</td><td><b>${esc(s.titre)}</b>${s.objectif ? `<div class="sub">${esc(s.objectif)}</div>` : ''}</td><td>${fr(s.prevue)}</td><td>${s.realisee ? `<span class="ok">${fr(s.realisee)}</span>` : s.prevue && s.prevue < new Date().toISOString().slice(0, 10) ? '<span class="warn">à saisir</span>' : '—'}</td><td>${s.realisee ? s.heures + ' h' : ''}</td><td>${s.realisee ? s.absents : ''}</td></tr>`).join('')}</table></div>`;
+  const ev = `<div class="tbl"><table><tr><th>Évaluation</th><th>Forme</th><th>Prévue</th><th>Réalisée</th><th>Notes saisies</th><th>Moyenne</th></tr>${g.evaluations.map(a => `<tr><td>${esc(a.type)}</td><td>${a.format === 'Oral' ? 'Orale' : 'Écrite'}</td><td>${fr(a.prevue)}</td><td>${a.realisee ? fr(a.realisee) : '—'}</td><td>${a.notes}/${g.stagiaires.length}</td><td>${a.moyenne == null ? '—' : note(a.moyenne, a.sur) + ' / ' + a.sur}</td></tr>`).join('')}</table></div>`;
+  const st = `<div class="tbl"><table><tr><th>N°</th><th>Stagiaire</th><th>CEF</th><th>Absences</th><th>CC1 /20</th><th>CC2 /20</th><th>EFM /40</th></tr>${g.stagiaires.map((s, k) => `<tr><td>${k + 1}</td><td>${esc(s.nom)}</td><td>${esc(s.cef)}</td><td class="${s.absences >= 3 ? 'bad' : ''}">${s.absences}</td><td>${note(s.cc1, 20)}</td><td>${note(s.cc2, 20)}</td><td>${note(s.efm, 40)}</td></tr>`).join('')}</table></div>`;
+  return `<section class="card" style="--c:${esc(g.color)}"><h2>${esc(g.code)} · ${esc(g.filiere)}</h2><div class="sub">${esc(g.niveau)} · ${esc(g.module)} · ${esc(g.etab)}${g.horaire ? ' · ' + esc(g.horaire) : ''}${g.archived ? ` · module clôturé le ${fr(g.archived)}` : ''}</div>
+    <div class="kpis"><div class="kpi"><span>Heures réalisées</span><b>${g.heuresRealisees} / ${g.heuresPrevues} h</b><div class="bar"><i style="width:${pc}%"></i></div></div><div class="kpi"><span>Séances</span><b>${done} / ${g.seances.length}</b></div><div class="kpi"><span>Assiduité</span><b>${g.assiduite == null ? '—' : g.assiduite + ' %'}</b></div><div class="kpi"><span>Effectif</span><b>${g.stagiaires.length}</b></div></div>
+    <div class="tabs">${[['prog', 'Progression'], ['ev', 'Évaluations'], ['st', 'Stagiaires']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-g="${i}" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="noprint" style="margin-top:10px">${v === 'prog' ? prog : v === 'ev' ? ev : st}</div><div style="display:none" class="printonly">${prog}${ev}${st}</div></section>`;
+}
+function render() {
+  if (!D) return;
+  $('#app').innerHTML = `<div class="top"><img src="icons/ofppt.png" alt="OFPPT"><div><div class="sub">Royaume du Maroc · OFPPT</div><h1>Suivi des groupes d'anglais</h1><div class="sub">Formateur : <b>${esc(D.formateur)}</b>${D.matricule ? ' · Matricule ' + esc(D.matricule) : ''} · mis à jour le ${D.updated ? new Date(D.updated).toLocaleString('fr-FR') : '—'}</div></div></div>
+  ${D.groups.map(group).join('') || '<div class="card">Aucun groupe en cours.</div>'}<p class="sub noprint">Page en lecture seule. <a href="#" onclick="print();return false">Imprimer</a></p>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; sel[b.dataset.g] = b.dataset.v; render(); });
+addEventListener('beforeprint', () => document.querySelectorAll('.printonly').forEach(x => x.style.display = 'block'));
+addEventListener('afterprint', () => document.querySelectorAll('.printonly').forEach(x => x.style.display = 'none'));
+(async () => {
+  if (!api || !tok) { $('#app').innerHTML = '<div class="card">Lien incomplet. Demandez le lien au formateur.</div>'; return; }
+  try { const r = await (await fetch(`${api}?${new URLSearchParams({ action: 'dp', t: tok })}`)).json(); if (r.error) throw r.error; D = r; render(); }
+  catch (e) { $('#app').innerHTML = `<div class="card">${e === 'link' ? 'Ce lien n\'est plus actif. Demandez un nouveau lien au formateur.' : 'Connexion impossible. Réessayez plus tard.'}</div>`; }
+})();
+</script>
+</body>
+</html>

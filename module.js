@@ -4,7 +4,7 @@ const addMonths = (d, n) => { const x = parseD(d); x.setMonth(x.getMonth() + n);
 
 /* ---------- week 1 pack ---------- */
 function welcomeMsg(g) {
-  return `Hello ${g.code} 👋 Welcome to the English module!\n\n📘 Your English page (lessons, summaries, homework, marks):\n${CLASS_LINK}\n\n1️⃣ Sign in with your full name and your date of birth.\n2️⃣ Tap “Install” to put it on your phone.\n3️⃣ In “Me”, add your WhatsApp number.\n\n📅 Class: ${g.day || ''} ${g.time || ''}${g.room ? ' · room ' + g.room : ''}\nSee you in class!\n${DATA.trainer.nom || ''} · ${DATA.trainer.tel || ''}`;
+  return `Hello ${g.code} 👋 Welcome to the English module!\n\n📘 Your English page (lessons, summaries, homework, marks):\n${CLASS_LINK}\n\n1️⃣ Sign in with your full name and your date of birth.\n2️⃣ Tap “Install” to put it on your phone.\n3️⃣ In “Me”, add your WhatsApp number.\n\n📅 Class: ${g.day || ''} ${g.time || ''}${g.room ? ' · room ' + g.room : ''}${g.waLink ? `\n\n💬 Class WhatsApp group: ${g.waLink}` : ''}\nSee you in class!\n${DATA.trainer.nom || ''}${waHandle() ? ' · WhatsApp ' + waHandle() : ''}`;
 }
 function week1Checks(g) {
   const studs = roster(g), s1 = g.sessions[0] || {}, dob = studs.filter(s => dobOf(s)).length;
@@ -13,6 +13,7 @@ function week1Checks(g) {
     [studs.length && dob === studs.length, `Sign-in ready (date of birth from the CEF): ${dob}/${studs.length}`, ''],
     [!!s1.lessonFileId, `S1 lesson ready${s1.title ? ': ' + esc(s1.title) : ''}`, s1.lessonFileId ? '' : `<a class="btn" href="#/group/${g.id}/s/1">Open S1</a>`],
     [!!(s1.hw), 'S1 homework quiz ready', ''],
+    [!!g.waLink, 'Class WhatsApp group link saved (step 3)', ''],
     [!!g.sessions.length && g.sessions.every(s => s.plannedDate), `${g.sessions.length} sessions planned`, ''],
     [g.assessments.some(a => a.type === 'Diagnostic' && (a.doneDate || roster(g).some(s => ((g.marks || {})[s.id] || {}).diag != null))), 'Diagnostic test done (S1)', ''],
   ];
@@ -23,8 +24,9 @@ function vWeek1(g) {
   ${card('Ready?', week1Checks(g).map(([ok, t, act]) => `<div class="row"><span class="pill ${ok ? 'done' : 'warn'}">${ok ? '✓' : '!'}</span><span class="t">${t}</span>${act}</div>`).join(''))}
   <div class="cards2">
   ${card('1 · Show it on the projector', `<p class="sub">Trainees scan with their phone camera, or type the short link.</p>${qr ? `<div class="qrmini" style="width:200px;height:200px">${qr.svg}</div>` : ''}<p><b>${esc(CLASS_LINK.replace('https://', ''))}</b></p><div class="actions"><a class="btn primary" href="#/qr">${ic('printer')} QR poster</a></div>`)}
-  ${card('2 · In class (5 minutes)', `<ol class="acts"><li>Everyone opens the page and signs in (full name + date of birth).</li><li>“Install” to put it on the phone.</li><li>Me › add the WhatsApp number.</li><li>Save your number: “Mr Ghachi – English”.</li><li>Join the class WhatsApp group (your invite link or QR).</li></ol><p class="sub">The Trainee page card shows who signed in and who added a number.</p>`)}
+  ${card('2 · In class (5 minutes)', `<ol class="acts"><li>Everyone opens the page and signs in (full name + date of birth).</li><li>“Install” to put it on the phone.</li><li>Me › add the WhatsApp number.</li><li>Message your WhatsApp ${esc(waHandle() || 'username')} once (so they have it).</li><li>Join the class WhatsApp group (your invite link or QR).</li></ol><p class="sub">The Trainee page card shows who signed in and who added a number.</p>`)}
   </div>
+  ${waLinkCard(g)}
   ${card('3 · Welcome message (WhatsApp)', `<textarea id="w1msg" rows="11">${esc(welcomeMsg(g))}</textarea><div class="actions"><button class="primary" data-act="copy" data-id="w1msg">${ic('copy')} Copy</button><button data-act="wa" data-id="w1msg">${ic('brand-whatsapp')} WhatsApp</button></div>`)}
   ${card('4 · Group picture', `<canvas id="gpic" width="640" height="640" style="width:180px;height:180px;border-radius:50%"></canvas><div class="actions"><button data-act="gpicdl" data-g="${esc(g.id)}">${ic('download')} Download</button><label class="inl"><input type="checkbox" id="gpicCode" checked> With ${esc(g.code)}</label></div>`)}`;
 }
@@ -54,7 +56,7 @@ function closeChecks(g) {
   const q = (g.questions || []).filter(x => !x.answer).length; out.push([!q, `Trainee questions without answer: ${q}`, q ? '<a class="btn" href="#/questions">Answer</a>' : '']);
   return out;
 }
-function goodbyeMsg(g) { return `Hello ${g.code} 👋\n\nOur English module is finished. Thank you for your work and your energy! 🎓\nYour marks are on your English page: ${CLASS_LINK}\nYou can still open your lesson summaries for revision for 3 months.\n\nGood luck for the rest of your training!\n${DATA.trainer.nom || ''}`; }
+function goodbyeMsg(g) { return `Hello ${g.code} 👋\n\nOur English module is finished. Thank you for your work and your energy! 🎓\nYour marks are on your English page: ${CLASS_LINK}\nYou can still open your lesson summaries for revision for 3 months.\n\nGood luck for the rest of your training!\n${DATA.trainer.nom || ''}${waHandle() ? ' · WhatsApp ' + waHandle() : ''}`; }
 function vClose(g) {
   const ch = closeChecks(g), ok = ch.every(c => c[0]), efm = g.assessments.find(a => a.type === 'EFM');
   if (g.archived) return `${back('#/groups', 'Groups')}${head(esc(g.code), 'Module closed')}${card('Archived', `<p>Closed on ${esc(fmt(g.archived))}. Trainees can open their page (read only) until ${esc(fmt(g.archiveUntil))}.</p><div class="actions"><button data-act="unarchive" data-g="${esc(g.id)}">${ic('refresh')} Bring it back</button></div>`)}`;
@@ -63,21 +65,22 @@ function vClose(g) {
   ${card('2 · Documents (French, signed)', `<div class="actions"><a class="btn primary" href="#/report/module/${g.id}">${ic('file-text')} Rapport de fin de module</a>${efm ? `<a class="btn" href="#/report/analysis/${g.id}/EFM">${ic('chart-line')} Analyse EFM</a>` : ''}<a class="btn" href="#/cards/${g.id}">${ic('file-text')} Fiches de suivi</a><a class="btn" href="#/appr/${g.id}">${ic('pencil')} Appréciations</a><a class="btn" href="#/cert/${g.id}">${ic('certificate')} Certificate</a><a class="btn" href="#/exports">${ic('table')} Excel</a></div>
     <div class="actions"><button data-act="ask" data-g="${esc(g.id)}" data-t="${esc(`${g.code}: end of module — make the PDFs of the Rapport de fin de module, the EFM analysis and the report cards from the app`)}">${ic('pdf')} All the PDFs from Claude</button></div>`)}
   ${card('3 · Goodbye message', `<textarea id="byemsg" rows="9">${esc(goodbyeMsg(g))}</textarea><div class="actions"><button class="primary" data-act="copy" data-id="byemsg">${ic('copy')} Copy</button><button data-act="wa" data-id="byemsg">${ic('brand-whatsapp')} WhatsApp</button></div><p class="sub">After sending it, delete the WhatsApp group or broadcast list of ${esc(g.code)} when you like.</p>`)}
-  ${card('4 · Archive', `<p>The group leaves the dashboard, planner, alerts and reminders. Everything is kept (search, inspection pack, exports, Copy the course). Trainees keep their page in read only for 3 months.</p>${ok ? '' : '<p class="sub">Some checks are not green: you can still archive.</p>'}<div class="actions"><button class="primary" data-act="archive" data-g="${esc(g.id)}">${ic('archive')} Close the module and archive ${esc(g.code)}</button></div>`)}`;
+  ${card('4 · Improve the course for the next group', `<p class="sub">See what worked (trainee feedback, homework, tests), write your notes; the course is saved to the library when you archive.</p><div class="actions"><a class="btn" href="#/review/${g.id}">${ic('chart-line')} Module review</a></div>`)}
+  ${card('5 · Archive', `<p>The group leaves the dashboard, planner, alerts and reminders. Everything is kept (search, inspection pack, exports, Copy the course). Trainees keep their page in read only for 3 months.</p>${ok ? '' : '<p class="sub">Some checks are not green: you can still archive.</p>'}<div class="actions"><button class="primary" data-act="archive" data-g="${esc(g.id)}">${ic('archive')} Close the module and archive ${esc(g.code)}</button></div>`)}`;
 }
 function archivedCard() {
   const A = DATA.groups.filter(g => g.archived); if (!A.length) return '';
   return card(`Archived groups (${A.length})`, A.map(g => `<div class="row"><span class="tag" style="--c:${esc(g.color)}">${esc(g.code)}</span><span class="t"><b>${esc(g.filiere || '')}</b><span class="muted">closed ${esc(fmt(g.archived))} · ${roster(g).length} trainees</span></span><a class="btn" href="#/group/${g.id}">Open</a><a class="btn" href="#/copycourse/${g.id}">${ic('copy-plus')} Copy the course</a></div>`).join(''));
 }
 function moduleCard(g) {
-  if (g.archived) return card(`${ic('archive')} Module closed`, `<p class="sub">Closed on ${esc(fmt(g.archived))} · trainee page read only until ${esc(fmt(g.archiveUntil))}.</p><div class="actions"><a class="btn" href="#/close/${g.id}">Details</a></div>`);
+  if (g.archived) return card(`${ic('archive')} Module closed`, `<p class="sub">Closed on ${esc(fmt(g.archived))} · trainee page read only until ${esc(fmt(g.archiveUntil))}.</p><div class="actions"><a class="btn" href="#/close/${g.id}">Details</a><a class="btn" href="#/review/${g.id}">${ic('chart-line')} Module review</a></div>`);
   const done = g.sessions.filter(s => s.doneDate).length, start = done <= 1, end = done >= g.sessions.length - 1;
-  return card(start ? `${ic('flag')} Start of the module` : end ? `${ic('flag')} End of the module` : 'Module', `<div class="actions"><a class="btn ${start ? 'primary' : ''}" href="#/week1/${g.id}">${ic('qrcode')} Week 1 pack</a><a class="btn ${end ? 'primary' : ''}" href="#/close/${g.id}">${ic('archive')} Close the module</a></div>`);
+  return card(start ? `${ic('flag')} Start of the module` : end ? `${ic('flag')} End of the module` : 'Module', `<div class="actions"><a class="btn ${start ? 'primary' : ''}" href="#/week1/${g.id}">${ic('qrcode')} Week 1 pack</a><a class="btn ${end ? 'primary' : ''}" href="#/close/${g.id}">${ic('archive')} Close the module</a>${done >= 4 ? `<a class="btn" href="#/review/${g.id}">${ic('chart-line')} Module review</a>` : ''}</div>`);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act, g = b.dataset.g && groupById(b.dataset.g); if (!g) return;
   if (act === 'hwcloseall') { g.sessions.filter(s => s.hw && s.hw.open !== false).forEach(s => queue({ type: 'merge', path: ['groups', { id: g.id }, 'sessions', { n: s.n }, 'hw'], value: { open: false } })); return toast('Homework closed'); }
-  if (act === 'archive') { if (!confirm(`Close the module and archive ${g.code}?`)) return; queue({ type: 'merge', path: ['groups', { id: g.id }], value: { archived: today(), archiveUntil: addMonths(today(), 3) } }); toast(`${g.code} archived`); location.hash = '#/groups'; return; }
+  if (act === 'archive') { if (!confirm(`Close the module and archive ${g.code}?`)) return; saveToLibrary(g); queue({ type: 'merge', path: ['groups', { id: g.id }], value: { archived: today(), archiveUntil: addMonths(today(), 3) } }); toast(`${g.code} archived · course saved to the library`); location.hash = '#/groups'; return; }
   if (act === 'unarchive') { queue({ type: 'merge', path: ['groups', { id: g.id }], value: { archived: null, archiveUntil: null } }); toast(`${g.code} is back`); return; }
   if (act === 'gpicdl') { const c = $('#gpic'); c.toBlob(bl => { const n = `${g.code} WhatsApp group.png`; if (NATIVE && window.HubNative) { const r = new FileReader(); r.onload = () => window.HubNative.shareFile(n, 'image/png', String(r.result).split(',')[1]); r.readAsDataURL(bl); return; } const a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = n; document.body.appendChild(a); a.click(); a.remove(); }, 'image/png'); }
 });

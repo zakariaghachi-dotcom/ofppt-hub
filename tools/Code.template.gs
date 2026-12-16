@@ -1,5 +1,6 @@
 /**
  * OFPPT Hub — Drive sync script v8 (Zakaria GHACHI).
+ * - v9: speaking homework (recording → inbox kind hwaudio), catch-up and mock-test results, my mistakes, DP read-only page (action dp), class WhatsApp link + teacher's WhatsApp username
  * - v8: archived groups (end of module): trainee page read only until archiveUntil, then closed
  * - v7: trainees add their own WhatsApp number on their page
  * - v6: live quiz on the trainees' phones, questions to the teacher, session feedback, flashcard progress, homework photos,
@@ -22,7 +23,7 @@ const IDS = {
   backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V', uploads: '13cGRuR7CbKAoPzZJlTuNCPn8fY4xFvkS',
   picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU', assets: '1OMnaiiyo1XGR351TFxOIQkg7GYWI6jD8'
 };
-const SCRIPT_VERSION = 8;
+const SCRIPT_VERSION = 9;
 
 __OPS__
 
@@ -89,6 +90,7 @@ function doGet(e) {
   if (p.action === 'trainee') return out_(trainee_(p));
   if (p.action === 'livepoll') return out_(livePoll_(p));
   if (p.action === 'share') return out_(share_(p));
+  if (p.action === 'dp') return out_(dp_(p));
   if (p.action === 'sharefile') return out_(shareFile_(p));
   if (p.key !== KEY) return out_({ error: 'unauthorized' });
   ensureTrigger_();
@@ -110,7 +112,7 @@ function doGet(e) {
 function doPost(e) {
   const body = JSON.parse(e.postData.contents || '{}');
   if (body.action === 'hwsubmit') return out_(hwSubmit_(body));
-  if (['livejoin', 'liveans', 'ask', 'fb', 'progress', 'tel'].indexOf(body.action) >= 0) return out_(traineePost_(body));
+  if (['livejoin', 'liveans', 'ask', 'fb', 'progress', 'tel', 'catchup', 'mock'].indexOf(body.action) >= 0) return out_(traineePost_(body));
   if (body.key !== KEY) return out_({ error: 'unauthorized' });
   if (body.action === 'live') return out_(liveSet_(body));
   if (body.action === 'savelesson') return out_(saveLesson_(body));
@@ -215,7 +217,7 @@ function identify_(data, p) {
 function hwPublic_(hw, sub) {
   // the questions without the answers; after submission, the answers come back with the correction
   return { due: hw.due || '', open: hw.open !== false, title: hw.title || '', items: (hw.items || []).map(it => {
-    const o = { t: it.t, k: it.k, q: it.q || '', o: it.o || null, text: it.t === 'listen' ? it.text : undefined, prompt: it.prompt, min: it.min, pts: it.pts,
+    const o = { t: it.t, k: it.k, q: it.q || '', o: it.o || null, text: it.t === 'listen' ? it.text : undefined, prompt: it.prompt, min: it.min, pts: it.pts, sec: it.sec,
       qs: it.qs ? it.qs.map(x => ({ q: x.q, o: x.o })) : undefined };
     if (sub) { o.c = it.c; o.a = it.a; o.why = it.why || ''; if (it.qs) o.qs = it.qs.map(x => ({ q: x.q, o: x.o, c: x.c })); }
     return o; }) };
@@ -227,7 +229,7 @@ function hwScore_(hw, ans) {
     if (it.t === 'mcq') { max++; const ok = +a === it.c; if (ok) score++; marks.push(ok ? 1 : 0); }
     else if (it.t === 'type') { max++; const v = norm_(a), ok = (it.a || []).some(x => norm_(x) === v && v); if (ok) score++; marks.push(ok ? 1 : 0); }
     else if (it.t === 'listen') { const r = (it.qs || []).map((x, j) => (a || [])[j] !== undefined && +(a || [])[j] === x.c ? 1 : 0); max += r.length; score += r.reduce((x, y) => x + y, 0); marks.push(r); }
-    else marks.push(null); // writing: marked by the teacher
+    else marks.push(null); // writing and speaking: marked by the teacher
   });
   return { score: score, max: max, marks: marks };
 }
@@ -254,9 +256,15 @@ function trainee_(p) {
   const board = g.leaderboard === false ? null : (g.students || []).map(t => ({ n: t.prenom || t.name, p: pts_(t.id), me: t.id === s.id })).sort((a, b) => b.p - a.p).slice(0, 5);
   const qs = (g.questions || []), mine = qs.filter(q => q.sid === s.id).map(q => ({ at: q.at, text: q.text, answer: q.answer || '' })), faq = qs.filter(q => q.answer && q.faq).map(q => ({ text: q.text, answer: q.answer }));
   const fbDone = Object.keys(g.fbBy || {}).filter(n => (g.fbBy[n] || []).indexOf(s.id) >= 0).map(Number);
-  return { ok: true, points: pts_(s.id), streak: streak, board: board, questions: mine, faq: faq, fbDone: fbDone, progress: (g.progress || {})[s.id] || null,
+  const mistakes = []; (g.sessions || []).forEach(x => { const z = ((g.hwSubs || {})[x.n] || {})[s.id]; if (!z || !x.hw) return; (x.hw.items || []).forEach((it, i) => { const mk = (z.marks || [])[i];
+    if (it.t === 'mcq' && mk === 0) mistakes.push({ q: it.q, o: it.o, c: it.c, why: it.why || '', k: it.k, s: x.n, mine: z.ans[i] });
+    else if (it.t === 'type' && mk === 0) mistakes.push({ q: it.q, a: (it.a || [])[0] || '', k: it.k, s: x.n, mine: z.ans[i] });
+    else if (it.t === 'listen' && Array.isArray(mk)) mk.forEach((v, j) => { if (v === 0) mistakes.push({ q: it.qs[j].q, o: it.qs[j].o, c: it.qs[j].c, k: 'listening', s: x.n, text: it.text }); }); }); });
+  const catchup = Object.keys(g.catchup || {}).filter(n => (g.catchup[n] || {})[s.id]).map(Number), mocks = {};
+  Object.keys(g.mocks || {}).forEach(t => { const v = (g.mocks[t] || {})[s.id]; if (v) mocks[t] = v; });
+  return { ok: true, mistakes: mistakes.slice(-60), catchup: catchup, mocks: mocks, teacherWa: (data.trainer || {}).wa || '', points: pts_(s.id), streak: streak, board: board, questions: mine, faq: faq, fbDone: fbDone, progress: (g.progress || {})[s.id] || null,
     archived: g.archived ? { at: g.archived, until: g.archiveUntil || '' } : null,
-    trainee: { name: s.name, prenom: s.prenom || '', id: s.id, tel: s.tel || '' }, group: { id: g.id, code: g.code, filiere: g.filiere, module: g.module, room: g.room || '', time: g.time || '', color: g.color || '#1F7A80', etab: etabName_(data, g) },
+    trainee: { name: s.name, prenom: s.prenom || '', id: s.id, tel: s.tel || '' }, group: { id: g.id, code: g.code, filiere: g.filiere, module: g.module, room: g.room || '', time: g.time || '', color: g.color || '#1F7A80', etab: etabName_(data, g), waLink: g.waLink || '' },
     teacher: (data.trainer || {}).nom || '', sessions: sessions, tests: tests, absences: held.filter(x => (x.absents || []).indexOf(s.id) >= 0).length, held: held.length,
     badges: ((g.badges || {})[s.id] || []).map(b => b.b), participation: (g.participation || {})[s.id] || 0, updated: data.updated || '' };
 }
@@ -268,13 +276,18 @@ function hwSubmit_(body) {
     g.hwSubs = g.hwSubs || {}; const list = g.hwSubs[x.n] = g.hwSubs[x.n] || {};
     if (list[s.id]) return { error: 'done' };
     const ans = Array.isArray(body.ans) ? body.ans.slice(0, 60).map(a => typeof a === 'string' ? a.slice(0, 4000) : a) : [];
-    ans.forEach((a, i) => { if (a && typeof a === 'object' && a.photo) {
+    ans.forEach((a, i) => { if (a && typeof a === 'object' && a.audio) {
+      const stamp = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyyMMdd-HHmmss'), folder = DriveApp.getFolderById(IDS.inbox), mime = String(a.mime || 'audio/webm').split(';')[0], ext = mime.indexOf('mp4') >= 0 ? 'm4a' : mime.indexOf('ogg') >= 0 ? 'ogg' : 'webm';
+      const f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(a.audio), mime, stamp + '-' + g.code + '-S' + x.n + '-' + s.name + '.' + ext)), tr = String(a.transcript || '').slice(0, 3000);
+      folder.createFile(stamp + '-message.json', JSON.stringify({ at: new Date().toISOString(), kind: 'hwaudio', text: g.code + ' S' + x.n + ' homework: speaking recording by ' + s.name + ' (' + s.id + '), item ' + (i + 1) + ' (' + (+a.sec || 0) + ' s). Phone transcript: "' + tr + '". Mark it (/' + ((x.hw.items[i] || {}).pts || 5) + ') and set hwSubs wMark + wNote with wPending true.', group: g.id, session: x.n, name: f.getName(), file: f.getName() }, null, 1), 'application/json');
+      ans[i] = { audioId: f.getId(), transcript: tr, sec: +a.sec || 0 }; return; }
+      if (a && typeof a === 'object' && a.photo) {
       const stamp = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyyMMdd-HHmmss'), folder = DriveApp.getFolderById(IDS.inbox);
       const f = folder.createFile(Utilities.newBlob(Utilities.base64Decode(a.photo), 'image/jpeg', stamp + '-' + g.code + '-S' + x.n + '-' + s.name + '.jpg'));
       folder.createFile(stamp + '-message.json', JSON.stringify({ at: new Date().toISOString(), kind: 'hwphoto', text: g.code + ' S' + x.n + ' homework: writing sent as a photo by ' + s.name + ' (' + s.id + '), item ' + (i + 1) + '. Mark it (/' + ((x.hw.items[i] || {}).pts || 5) + ') and set hwSubs wMark + wNote with wPending true.', group: g.id, session: x.n, name: f.getName(), file: f.getName() }, null, 1), 'application/json');
       ans[i] = { photoId: f.getId() }; } });
     const r = hwScore_(x.hw, ans), today = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd');
-    const wMax = (x.hw.items || []).filter(it => it.t === 'write').reduce((t, it) => t + (+it.pts || 0), 0);
+    const wMax = (x.hw.items || []).filter(it => it.t === 'write' || it.t === 'speak').reduce((t, it) => t + (+it.pts || 0), 0);
     list[s.id] = { at: new Date().toISOString(), ans: ans, score: r.score, max: r.max, marks: r.marks, late: !!(x.hw.due && today > x.hw.due), wMax: wMax || null };
     log_(data, 'trainee', [{ type: 'hwsubmit', group: g.id, n: x.n, note: s.name }]);
     write_(data);
@@ -334,6 +347,10 @@ function traineePost_(b) {
       if (b.hard) x.hard[String(b.hard).slice(0, 20)] = (x.hard[String(b.hard).slice(0, 20)] || 0) + 1; if (b.comment) x.comments.push(String(b.comment).slice(0, 300)); write_(data); return { ok: true }; }
     if (b.action === 'tel') { let d = String(b.tel || '').replace(/\D/g, ''); if (d.indexOf('00212') === 0) d = d.slice(5); if (d.indexOf('212') === 0) d = d.slice(3); if (d.length === 9) d = '0' + d;
       if (!/^0[5-7]\d{8}$/.test(d)) return { error: 'tel' }; s.tel = d; s.telAt = new Date().toISOString(); log_(data, 'trainee', [{ type: 'tel', group: g.id, note: s.name }]); write_(data); return { ok: true, tel: d }; }
+    if (b.action === 'catchup') { const n = +b.n, x = (g.sessions || []).filter(z => z.n === n)[0]; if (!x || !x.doneDate) return { error: 'session' };
+      const c = (g.catchup = g.catchup || {}), m = c[n] = c[n] || {}; m[s.id] = { at: new Date().toISOString(), score: +b.score || 0, max: +b.max || 0 }; write_(data); return { ok: true }; }
+    if (b.action === 'mock') { const t = String(b.type || 'Revision').slice(0, 12), mk = (g.mocks = g.mocks || {}), m = mk[t] = mk[t] || {}, old = m[s.id] || { tries: 0, best: 0 };
+      m[s.id] = { at: new Date().toISOString(), score: +b.score || 0, max: +b.max || 0, best: Math.max(old.best || 0, +b.score || 0), tries: (old.tries || 0) + 1 }; write_(data); return { ok: true }; }
     if (b.action === 'progress') { g.progress = g.progress || {}; g.progress[s.id] = { known: +b.known || 0, total: +b.total || 0, streak: +b.streak || 0, at: new Date().toISOString() }; write_(data); return { ok: true }; }
     return { error: 'unknown' };
   });
@@ -365,4 +382,23 @@ function share_(p) {
 function shareFile_(p) {
   const x = shareOf_(p); if (!x) return { error: 'link' }; const g = x.g, ok = (g.sessions || []).some(s => s.lessonFileId === p.id) || (g.courseMap && g.courseMap.fileId === p.id);
   if (!ok) return { error: 'forbidden' }; const f = DriveApp.getFileById(p.id); return { name: f.getName(), content: f.getBlob().getDataAsString('UTF-8') };
+}
+
+/* ---------- v9: read-only page for the Directeur Pédagogique (French, token link) ---------- */
+function dp_(p) {
+  const data = read_(), sh = (data.dpShares || []).filter(x => x.token === String(p.t || '') && x.on !== false)[0]; if (!sh) return { error: 'link' };
+  const now = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd'), K = { CC1: 'cc1', CC2: 'cc2', EFM: 'efm' };
+  const groups = (data.groups || []).filter(g => !g.archived || (g.archiveUntil && now <= g.archiveUntil)).map(g => {
+    const held = (g.sessions || []).filter(x => x.doneDate), studs = g.students || [];
+    const absTot = held.reduce((t, x) => t + (x.absents || []).length, 0), seats = held.length * studs.length;
+    return { code: g.code, filiere: g.filiere || '', niveau: g.niveau || '', module: g.module || '', etab: etabName_(data, g), color: g.color || '#1F7A80', archived: g.archived || null,
+      horaire: [g.day, g.time, g.room ? 'salle ' + g.room : ''].filter(String).join(' · '), heuresPrevues: g.hours || 0, heuresRealisees: held.reduce((t, x) => t + (+x.doneHours || +x.hours || 0), 0),
+      assiduite: seats ? Math.round((seats - absTot) / seats * 100) : null,
+      seances: (g.sessions || []).map(x => ({ n: x.n, titre: x.title || '', objectif: x.objectifFr || '', prevue: x.plannedDate || '', realisee: x.doneDate || '', heures: x.doneHours || x.hours || '', absents: (x.absents || []).length })),
+      evaluations: (g.assessments || []).filter(a => a.type !== 'Diagnostic').map(a => { const k = K[a.type], v = studs.map(t => ((g.marks || {})[t.id] || {})[k]).filter(x => x != null);
+        return { type: a.type, format: a.format || 'Written', prevue: a.plannedDate || '', realisee: a.doneDate || '', notes: v.length, moyenne: v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length * 100) / 100 : null, sur: a.type === 'EFM' ? 40 : 20 }; }),
+      stagiaires: studs.map(t => { const m = (g.marks || {})[t.id] || {}; return { nom: t.name, cef: t.cef || '', absences: held.filter(x => (x.absents || []).indexOf(t.id) >= 0).length, cc1: m.cc1 == null ? null : m.cc1, cc2: m.cc2 == null ? null : m.cc2, efm: m.efm == null ? null : m.efm }; }) };
+  });
+  const tr = data.trainer || {};
+  return { ok: true, formateur: tr.nom || '', matricule: tr.matricule || '', groups: groups, updated: data.updated || '' };
 }

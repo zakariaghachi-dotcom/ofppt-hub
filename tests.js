@@ -45,6 +45,7 @@ function vTests(gid, type) {
   <div class="kpis"><div class="kpi"><span>Date</span><b class="sm">${esc(fmt(a.doneDate || a.plannedDate))}</b></div><div class="kpi"><span>Covers</span><b class="sm">${esc(a.covers || '')}</b></div><div class="kpi"><span>Format</span><b class="sm">${oral ? 'Oral' : 'Written'}</b></div><div class="kpi"><span>Marked</span><b>${roster(g).filter(s => ((g.marks || {})[s.id] || {})[markKey(a.type)] != null).length}/${n}</b></div></div>
   ${canOral ? card('Format', `<div class="seg"><button class="${!oral ? 'on' : ''}" data-act="tfmt" data-g="${esc(g.id)}" data-t="${a.type}" data-v="Written">${ic('file-text')} Written (multiple choice · scanned in the app)</button><button class="${oral ? 'on' : ''}" data-act="tfmt" data-g="${esc(g.id)}" data-t="${a.type}" data-v="Oral">${ic('microphone')} Oral (presentation · topic draw)</button></div>`) : ''}
   ${resultsCard(g, a)}
+  ${mockCard(g, a)}
   ${oral ? oralPanel(g, a) : bankCard(g, a) + writtenPanel(g, a)}
   ${card(`${ic('world')} Trainee page`, `<p class="sub">${a.published ? 'Marks and feedback of this test are visible on each trainee page.' : 'Marks of this test are hidden from trainees.'}${oral ? ' Each trainee already sees their drawn topic.' : ''}</p><div class="actions"><button class="${a.published ? '' : 'primary'}" data-act="tpub" data-g="${esc(g.id)}" data-t="${a.type}">${ic(a.published ? 'eye' : 'send')} ${a.published ? 'Hide the marks' : 'Publish the marks'}</button></div>`)}`;
 }
