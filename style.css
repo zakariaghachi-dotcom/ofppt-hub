@@ -391,3 +391,5 @@ body.projector .side,body.projector .bnav,body.projector .fab,body.projector hea
 @media print{@page cert{size:A4 landscape;margin:8mm}.cert{page:cert;border-width:8px;max-width:none;width:100%;margin:0}}
 button.tick{padding:2px 8px;background:transparent;color:var(--faint)}button.tick.on{color:var(--fill);font-weight:800}button.tick.done{color:#1E8A5A}
 .flow button.on em{background:rgba(255,255,255,.25);color:#fff}
+
+.qrposter .biglink{font-size:1.15rem;margin:10px 0 0}

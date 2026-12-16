@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1F7A80">
 <title>My English class</title>
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/icon-192.png"><link rel="manifest" href="student.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <script>try{var t=localStorage.getItem("st.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{--bg:#EEF4F7;--card:#fff;--ink:#14233A;--soft:#4A5B70;--faint:#7B8A9C;--tint:#E3EEF1;--teal:#1F7A80;--teal2:#2A9DA0;--orange:#F08A3E;--green:#1E8A5A;--greenbg:#E0F4EA;--red:#C8453A;--redbg:#FBE7E4;--orangebg:#FFF0E3;--line:#E2EAEE;--shadow:0 1px 2px rgba(20,35,58,.06),0 6px 20px rgba(20,35,58,.06)}
@@ -28,7 +28,7 @@ button.primary{background:var(--teal);color:#fff}input{font:inherit;width:100%;p
 .backbar{display:flex;align-items:center;gap:8px;margin:0 0 6px}.backbar button{display:flex;align-items:center;gap:4px}
 .dob{display:grid;grid-template-columns:1fr 1.4fr 1.2fr;gap:8px}select{font:inherit;width:100%;padding:12px 8px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
 .login{max-width:440px;margin:4vh auto 0}.login .logo{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:6px}.login .logo img{height:48px}.help{font-size:13px;color:var(--soft);background:var(--tint);border-radius:12px;padding:10px 12px;margin-top:10px}
-.wrap.sub-view{padding-bottom:30px}
+.wrap.sub-view{padding-bottom:30px}.inst{display:flex;gap:12px;align-items:center}.inst .ti{font-size:28px}.inst .tt{flex:1}.login .inst{margin-top:12px;box-shadow:none;background:var(--tint)}
 .prog{height:8px;background:var(--tint);border-radius:9px;overflow:hidden;margin:6px 0 4px}.prog span{display:block;height:100%;background:var(--teal);border-radius:9px}
 .lgrid{display:grid;gap:10px;margin-top:10px}.lcard{display:flex;gap:12px;align-items:center;text-align:left;background:var(--card);box-shadow:var(--shadow);border-radius:18px;padding:14px;width:100%;font-weight:500}.lcard .ln{width:46px;height:46px;border-radius:14px;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}.lcard .lt{flex:1;display:flex;flex-direction:column;gap:2px}.lcard .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.lcard .chev{color:var(--faint)}
 .tabs[hidden]{display:none}.lacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:4px}.lacts .tile{padding:12px}.lacts .ti{width:40px;height:40px}.ti.o{background:var(--orangebg)!important;color:var(--orange)!important}
@@ -71,6 +71,8 @@ const backBar = (label = 'Back') => `<div class="backbar"><button data-back>${si
 const BADGE = { speaker: 'Active speaker', team: 'Team player', idea: 'Great idea', helper: 'Helped a peer', effort: 'Great effort' };
 /* link (or QR code) from the teacher: student.html#a=<script url>. Sign in: full name + date of birth (old personal codes still work). */
 const H = new URLSearchParams(location.hash.slice(1));
+const CLASS_API = 'https://script.google.com/macros/s/AKfycbw31KUPGNb4wg0B3Rr-49Z6sudSexcJznNiPrnnQEmWQq6PuCfnjIhgNrDfgis0FUv5Jw/exec'; // the class's sync script (public address; sign-in still needs name + date of birth)
+if (!LS.get('st.api')) LS.set('st.api', CLASS_API);
 if (H.get('a')) LS.set('st.api', H.get('a')); if (H.get('c')) LS.set('st.id', { code: H.get('c').toUpperCase() });
 if (H.get('a') || H.get('c')) history.replaceState(null, '', location.pathname);
 if (!LS.get('st.id') && LS.get('st.code')) LS.set('st.id', { code: LS.get('st.code') });
@@ -84,6 +86,15 @@ async function load() {
   } catch { err = D ? '' : 'No connection. Try again when you are online.'; }
   render();
 }
+let INSTALL = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); INSTALL = e; render(); });
+const isApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const iOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+function installCard() {
+  if (isApp() || LS.get('st.noinstall')) return '';
+  if (INSTALL) return `<div class="card inst"><span class="ti">📲</span><div class="tt"><b>Put this page on your phone</b><div class="sub">One tap to open it, like an app.</div></div><button class="primary" data-install>Install</button></div>`;
+  if (iOS) return `<div class="card inst"><span class="ti">📲</span><div class="tt"><b>Put this page on your iPhone</b><div class="sub">Tap Share ⬆︎ then “Add to Home Screen”.</div></div><button data-noinst aria-label="Close">✕</button></div>`;
+  return `<div class="card inst"><span class="ti">📲</span><div class="tt"><b>Put this page on your phone</b><div class="sub">Chrome menu ⋮ › “Add to Home screen”.</div></div><button data-noinst aria-label="Close">✕</button></div>`;
+}
 function login() {
   const api = LS.get('st.api');
   const head = `<div class="logo"><img src="icons/ofppt.png" alt="OFPPT"><div><h1 style="margin:0">My English class</h1><div class="sub">Lessons · homework · marks</div></div></div>`;
@@ -95,7 +106,7 @@ function login() {
       <select id="dm" aria-label="Month" required><option value="">Month</option>${M.map((m, i) => `<option value="${i + 1}" ${pre.m == i + 1 ? 'selected' : ''}>${m}</option>`).join('')}</select>
       <select id="dy" aria-label="Year" required><option value="">Year</option>${Array.from({ length: 45 }, (_, i) => y0 - i).map(y => `<option ${pre.y == y ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
     ${err ? `<p class="err">${esc(err)}</p>` : ''}<button class="primary" style="width:100%;margin-top:14px;padding:14px">Open my page</button>
-    <div class="help">Write your name as on your OFPPT card (any order). Your date of birth is also at the start of your CEF number: 2008<b>05</b><b>04</b>… = 4 May 2008.</div></form></div>`;
+    ${installCard()}<div class="help">Write your name as on your OFPPT card (any order). Your date of birth is also at the start of your CEF number: 2008<b>05</b><b>04</b>… = 4 May 2008.</div></form></div>`;
 }
 /* my marks: published tests (/20 or /40), average /20, homework quizzes */
 const RUB = { content: 'Content', organisation: 'Organisation & time', language: 'Grammar & vocabulary', delivery: 'Voice & fluency', nonverbal: 'Body language & notes' };
@@ -127,6 +138,7 @@ function vHome() {
   const test = D.tests.find(t => t.date && t.date >= today() && t.mark == null);
   return `<div class="hero"><div class="top"><div class="grow"><div class="sub">${esc(D.group.etab)} · ${esc(D.group.code)}</div><h1>Hello ${esc(D.trainee.prenom || D.trainee.name)} 👋</h1><div class="sub">English · ${esc(D.teacher)}</div></div><button class="iconbtn" id="refresh" aria-label="Refresh">${si('refresh')}</button></div></div>
   <div class="kpis"><div class="kpi"><span>Attendance</span><b>${att == null ? '—' : att + '%'}</b></div><div class="kpi"><span>Average</span><b>${avg == null ? '—' : avg.toFixed(1)}<small style="font-size:12px">${avg == null ? '' : '/20'}</small></b></div><div class="kpi"><span>Points</span><b>${D.points || 0}${D.streak ? `<small style="font-size:12px"> 🔥${D.streak}</small>` : ''}</b></div></div>
+  ${installCard()}
   <h2>To do</h2><div class="card">${todo.length ? todo.map(([c, i, t, sub, attr]) => `<button class="todo" ${attr}><span class="ti ${c}">${si(i)}</span><span class="tt"><b>${esc(t)}</b><span class="sub">${esc(sub)}</span></span><span class="chev">${si('chev')}</span></button>`).join('') : `<p class="sub" style="margin:0">Nothing to do — well done! 🎉</p>`}</div>
   ${next ? `<h2>Next class</h2><div class="card"><div class="todo" style="cursor:default"><span class="ti">${si('cal')}</span><span class="tt"><b>${esc(fmt(next.date))}${D.group.time ? ' · ' + esc(D.group.time) : ''}</b><span class="sub">S${next.n} · ${esc(next.title)}${D.group.room ? ' · room ' + esc(D.group.room) : ''}</span></span></div>${next.objective ? `<p class="sub" style="margin:4px 0 0">${esc(next.objective)}</p>` : ''}</div>` : ''}
   ${test ? `<h2>Next test</h2><div class="card"><button class="todo" data-tab="me"><span class="ti o">${si('target')}</span><span class="tt"><b>${esc(test.type)} · ${test.format === 'Oral' ? 'Oral presentation' : 'Written test'}</b><span class="sub">${esc(fmt(test.date))} · covers ${esc(test.covers)}</span></span><span class="chev">${si('chev')}</span></button></div>` : ''}
@@ -330,6 +342,8 @@ document.addEventListener('input', e => { const t = e.target; if (!view || view.
 document.addEventListener('click', e => {
   const t = e.target.closest('button,a,[data-flip],[data-open],[data-flipcard]'); if (!t || t.disabled) return;
   if (t.dataset.tab) { tab = t.dataset.tab; view = null; pmode = t.dataset.pm || null; quiz = null; card = null; scrollTo(0, 0); return render(); }
+  if ('install' in t.dataset && INSTALL) { INSTALL.prompt(); INSTALL.userChoice.finally(() => { INSTALL = null; render(); }); return; }
+  if ('noinst' in t.dataset) { LS.set('st.noinstall', 1); return render(); }
   if (t.id === 'refresh') { t.classList.add('spin'); return load(); }
   if (t.dataset.lesson) { view = { kind: 'lesson', n: +t.dataset.lesson }; scrollTo(0, 0); return render(); }
   if (t.dataset.sum) { view = { kind: 'sum', n: +t.dataset.sum, from: view && view.kind === 'lesson' ? view.n : null }; scrollTo(0, 0); return render(); }
@@ -360,6 +374,7 @@ document.addEventListener('click', e => {
   if ('next' in t.dataset) { quiz.i++; quiz.ans = null; return render(); }
 });
 render(); load();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('student-sw.js', { scope: './student.html' }).catch(() => { });
 </script>
 </body>
 </html>

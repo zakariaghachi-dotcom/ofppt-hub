@@ -20,7 +20,8 @@ function etabCard() {
 /* ---------- trainee page: codes, links, slips ---------- */
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function newCode() { const a = new Uint32Array(7); crypto.getRandomValues(a); return Array.from(a, x => CODE_CHARS[x % CODE_CHARS.length]).join(''); }
-const groupLink = () => `${STUDENT_PAGE}#a=${encodeURIComponent(ls.get(LS.api) || '')}`;
+const CLASS_LINK = 'https://zakariaghachi-dotcom.github.io/ofppt-hub/class';
+const groupLink = () => CLASS_LINK;
 const personalLink = s => `${groupLink()}&c=${s.code}`;
 function vSlips(g) {
   const studs = roster(g).filter(s => s.code);

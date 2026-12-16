@@ -67,6 +67,7 @@ function traineePageCard(g) {
   const studs = roster(g), noDob = studs.filter(s => !dobOf(s)), qr = DATA.studentQr;
   return card(`${ic('world')} Trainee page`, `<p class="sub">Trainees scan the class QR code (or open the class link) and sign in with their <b>full name</b> and <b>date of birth</b> — the first 8 digits of their CEF. They see the next session, their tests and published marks, the summary of each session (to download), their homework and practice quizzes.</p>
     <div class="actions"><a class="btn primary" href="#/qr">${ic('printer')} QR code poster</a><button data-act="glink" data-g="${esc(g.id)}">${ic('share')} Share the class link</button><a class="btn" href="#/homework/${g.id}">${ic('clipboard-check')} Homework results</a></div>
+    <div class="row2"><span>Class link (short, for WhatsApp)</span></div><input readonly value="${CLASS_LINK}" onclick="this.select()"><div class="actions"><button data-act="copytxt" data-v="${CLASS_LINK}">${ic('copy')} Copy</button><button data-act="copytxt" data-v="${esc(`📘 Your English page (lessons, summaries, homework, marks):\n${CLASS_LINK}\n\nSign in with your full name and your date of birth. Then tap “Install” to put it on your phone.`)}">${ic('brand-whatsapp')} Copy a WhatsApp message</button></div>
     ${qr ? `<div class="qrmini">${qr.svg}</div>` : ''}
     <p class="sub">${ic('brand-whatsapp')} ${studs.filter(s => s.tel).length}/${studs.length} trainees added their WhatsApp number on their page${studs.some(s => !s.tel) ? ` · missing: ${studs.filter(s => !s.tel).map(s => esc(s.prenom || s.name)).join(', ')}` : ''}.</p>
     <p class="sub">${studs.length - noDob.length}/${studs.length} trainees can sign in.${noDob.length ? ` No date of birth in the CEF for: ${noDob.map(s => esc(s.name)).join(', ')} — check their CEF in Edit trainees.` : ''} Needs the sync script v5 (Settings).</p>`);
@@ -76,7 +77,7 @@ function vQrPoster() {
   return `<div class="noprint">${back('#/groups', 'Groups')}${head('Print it and put it in the classroom, or project it', 'Class QR code')}<div class="actions"><button class="primary" onclick="window.print()">${ic('printer')} Print</button></div></div>
   <div class="qrposter"><div class="qrp-top"><img src="icons/ofppt.png" alt=""><div><b>English · ${esc(DATA.trainer.nom || '')}</b><div class="sub">${esc(DATA.groups.map(x => x.code).join(' · '))}</div></div></div>
     <h1>My English class</h1><p class="big">Scan with your phone camera</p><div class="qrbig">${qr.svg}</div>
-    <ol><li>Scan the code (or open the class link from WhatsApp).</li><li>Sign in with your <b>full name</b> and your <b>date of birth</b>.</li><li>Find your lessons, session summaries, homework and marks.</li></ol>
+    <p class="biglink">or type <b>zakariaghachi-dotcom.github.io/ofppt-hub/class</b></p><ol><li>Scan the code, or type the address above, or tap the link shared on WhatsApp.</li><li>Sign in with your <b>full name</b> and your <b>date of birth</b>.</li><li>Find your lessons, session summaries, homework and marks.</li></ol>
     <p class="sub">Add the page to your home screen: browser menu › “Add to Home screen”.</p></div>`;
 }
 
