@@ -101,7 +101,6 @@ function vHome() {
   <h2>Tests</h2><div class="card">${tests || '<p class="sub">No test yet.</p>'}</div>
   <div class="kpis" style="margin-top:8px"><div class="kpi"><span>My points</span><b>${D.points || 0}</b></div><div class="kpi"><span>Homework streak</span><b>${D.streak || 0} 🔥</b></div><div class="kpi"><span>Words known</span><b>${(LS.get(fcKey(), {}).known || 0)}</b></div></div>
   <button class="primary" data-live style="width:100%;margin-top:12px;padding:14px">⚡ Join the live quiz</button>
-  ${D.board ? `<h2>Top 5 of the class</h2><div class="card board">${D.board.map((x, i) => `<div class="row"><span class="n">${i + 1}</span><b class="${x.me ? 'me' : ''}">${esc(x.n)}${x.me ? ' (me)' : ''}</b><span>${x.p} pts</span></div>`).join('')}</div>` : ''}
   <h2>Ask my teacher</h2><div class="card"><form id="askf"><textarea id="askt" placeholder="Your question about the lessons, homework or tests…" style="min-height:90px"></textarea><button class="primary" style="width:100%;margin-top:8px">Send my question</button></form>
     ${(D.questions || []).slice().reverse().map(q => `<div class="qa"><div><b>Me:</b> ${esc(q.text)}</div><div class="a">${q.answer ? '<b>Teacher:</b> ' + esc(q.answer) : '<span class="sub">Waiting for an answer…</span>'}</div></div>`).join('')}</div>
   ${(D.faq || []).length ? `<h2>Questions from the class</h2><div class="card">${D.faq.map(q => `<div class="qa"><div><b>Q:</b> ${esc(q.text)}</div><div class="a"><b>A:</b> ${esc(q.answer)}</div></div>`).join('')}</div>` : ''}
