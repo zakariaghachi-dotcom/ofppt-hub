@@ -411,3 +411,20 @@ button.tick{padding:2px 8px;background:transparent;color:var(--faint)}button.tic
 .gtabs button{display:inline-flex;align-items:center;gap:7px;flex:none;border:0;background:var(--card);box-shadow:var(--shadow);border-radius:12px;padding:9px 14px;font-weight:600;color:var(--soft);cursor:pointer}
 .gtabs button .ico{width:18px;height:18px}.gtabs button.on{background:var(--fill);color:#fff}
 @media (max-width:560px){.gtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}.gtabs button{flex-direction:column;gap:3px;padding:8px 2px;font-size:11.5px;border-radius:10px}.gtabs button .ico{width:20px;height:20px}.gbody~*,.kpis:has(+.gtabs){}.kpis:has(+.gtabs){grid-template-columns:repeat(4,1fr);gap:6px}.kpis:has(+.gtabs) .kpi{padding:8px 10px}.kpis:has(+.gtabs) .kpi b{font-size:18px}.kpis:has(+.gtabs) .kpi span{font-size:11px}}
+
+/* 3.2.1 official OFPPT models: PV de présence, EFM caneva */
+.pvdoc{background:#fff;color:#000;max-width:210mm;margin:0 auto;padding:10mm 12mm;font:12px/1.35 "Times New Roman",Times,serif;box-shadow:var(--shadow)}
+.pvtop{display:flex;justify-content:space-between;align-items:flex-start}.pvtop img{height:16mm}.pvorg{text-align:center;font:bold 10.5px/1.45 Calibri,Arial,sans-serif;margin-top:3mm}
+.pvband{background:#e6e6e6;text-align:center;font-weight:bold;font-size:11px;padding:1mm;margin:3mm 0 4mm}
+.pvinfo{display:flex;justify-content:space-between;font-size:11.5px}.pvinfo .r{text-align:right}.pvdate{font-size:14px;font-weight:bold;margin-left:8mm}
+.pvtab{width:100%;border-collapse:collapse;margin-top:2mm}.pvtab th,.pvtab td{border:1px solid #000;padding:0 4px;height:7.6mm;font-size:11px}.pvtab th{font-size:13px;font-weight:bold;height:9mm}
+.pvtab td.c{text-align:center}.pvtab td:nth-child(2){font:bold 10px Calibri,Arial,sans-serif;width:30%}.pvtab th:nth-child(1){width:14%}.pvtab th:nth-child(3),.pvtab th:nth-child(4){width:16%}
+.pvsign{margin-top:2mm;font-size:12.5px}
+.caneva .cvhead{display:flex;align-items:center;gap:12mm;justify-content:center}.caneva .cvlogo{height:20mm}.caneva .cvorg{text-align:center;font-size:12px}.caneva .cvorg .ar{font-size:20px;font-weight:700;border-bottom:1px solid #000;padding-bottom:1mm;margin-bottom:1mm}
+.caneva .cvdr{text-align:center;font-size:11px;margin-top:3mm}.caneva .cvbox{border:1px solid #000;text-align:center;font:bold 14px/1.7 "Times New Roman",serif;margin:2mm auto 3mm;width:75%;padding:1mm}
+.caneva .cvinfo{width:100%;font:bold 14px "Times New Roman",serif}.caneva .cvinfo td{padding:1mm 2mm}.caneva .cvinfo td:nth-child(2){text-align:right}.caneva .cvhr{border:0;border-top:1px solid #000;margin:3mm 0}
+.caneva .cvver{text-align:right;font-size:11px;color:#555;margin:-1mm 0 2mm}
+.caneva .cvval{width:100%;border-collapse:collapse;margin-top:8mm;font-size:11px;break-inside:avoid}.caneva .cvval th,.caneva .cvval td{border:1px solid #000;padding:2mm;vertical-align:top}.caneva .cvval td.c{text-align:center}.caneva .cvsig{height:12mm;vertical-align:middle}
+@media print{.pvdoc{box-shadow:none;padding:0;max-width:none}}
+.pvtab th{background:#fff!important;color:#000!important;text-align:center}.caneva .cvname{display:flex;justify-content:space-between;font:bold 13px 'Times New Roman',serif;margin:2mm 0}
+.caneva .cvinfo td{border:0!important;background:none!important}

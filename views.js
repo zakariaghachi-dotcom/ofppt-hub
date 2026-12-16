@@ -504,6 +504,8 @@ function render() {
     [/^#\/grading(?:\/([^/]+))?(?:\/([^/]+))?(?:\/(.+))?/, m => { cur = 'grading'; return vGrading(m[1], m[2], m[3] && decodeURIComponent(m[3])); }],
     [/^#\/insights(?:\/([^/]+))?/, m => { cur = 'insights'; return vInsights(m[1]); }],
     [/^#\/slips\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vSlips(g); }],
+    [/^#\/pv\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vPV(g, g.assessments.find(x => x.type === m[2])); }],
+    [/^#\/caneva\/([^/]+)\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vCaneva(g, g.assessments.find(x => x.type === m[2]), m[3]); }],
     [/^#\/exam\/([^/]+)\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vExam(g, g.assessments.find(x => x.type === m[2]), m[3]); }],
     [/^#\/sheets\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vSheets(g, g.assessments.find(x => x.type === m[2])); }],
     [/^#\/scan\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vScan(g, g.assessments.find(x => x.type === m[2])); }],
@@ -556,7 +558,7 @@ function render() {
   $('#nav').innerHTML = navHtml(cur);
   const mobileCur = ['home', 'planner', 'class'].includes(cur) ? cur : 'more';
   $('#bnav').innerHTML = BOTTOM.map(b => b[0] === 'fab' ? `<a class="bfab" href="#/claude" aria-label="Send to Claude">${ic('plus')}</a>` : `<a href="${b[1]}" class="${mobileCur === b[0] ? 'on' : ''}">${ic(b[2])}<span>${b[3]}</span></a>`).join('');
-  $('#fab').hidden = /^#\/(claude|class\/|classeur|fiche|slips|exam|report|sheets|scan|corrected)/.test(h);
+  $('#fab').hidden = /^#\/(claude|class\/|classeur|fiche|slips|exam|report|sheets|scan|corrected|pv|caneva)/.test(h);
   if (h.startsWith('#/class/')) liveTimer();
   syncLabel();
 }
