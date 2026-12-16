@@ -393,3 +393,6 @@ button.tick{padding:2px 8px;background:transparent;color:var(--faint)}button.tic
 .flow button.on em{background:rgba(255,255,255,.25);color:#fff}
 
 .qrposter .biglink{font-size:1.15rem;margin:10px 0 0}
+
+.smlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px;margin-top:10px}.smrow{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--bg);font-size:14px}.smrow.off{opacity:.5}.smrow span:nth-child(2){flex:1}.smrow input{width:auto}
+.prog2{display:flex;gap:3px;flex-wrap:wrap;margin-top:10px}.prog2 span{width:14px;height:14px;border-radius:4px;background:var(--line)}.prog2 span.done{background:#1E8A5A}.prog2 span.cur{background:var(--orange)}

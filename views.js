@@ -412,7 +412,7 @@ function vMessages(gid, kind, sid) {
   const g = gid ? groupById(gid) : DATA.groups[0]; if (!g) return empty('No group yet.');
   const st = sid && student(g, sid), list = kind === 'codes' ? codeTemplates(g) : (kind === 'absence' && st ? absenceTemplates(g, st) : []).concat(kind === 'codes' ? [] : templates(g, kind === 'absence' ? sid : null).filter(t => !(st && t.id === 'abs-' + st.id)));
   return `${head('Prepared for you · never sent automatically', 'Messages')}
-  <div class="filters"><select data-act="msel" aria-label="Group">${DATA.groups.map(x => `<option value="${esc(x.id)}" ${x.id === g.id ? 'selected' : ''}>${esc(x.code)}</option>`).join('')}</select></div>
+  <div class="filters"><select data-act="msel" aria-label="Group">${DATA.groups.map(x => `<option value="${esc(x.id)}" ${x.id === g.id ? 'selected' : ''}>${esc(x.code)}</option>`).join('')}</select><a class="btn primary" href="#/sendmany/${g.id}">${ic('brand-whatsapp')} Send to several</a><button data-act="vcf" data-g="${esc(g.id)}">${ic('download')} Contacts file</button></div>
   ${list.map(t => card(`${esc(t.title)}`, `<div class="sub">To: ${esc(t.to)}</div><textarea id="m-${esc(t.id)}" rows="7">${esc(t.text)}</textarea><div class="actions"><button data-act="copy" data-id="m-${esc(t.id)}">${ic('copy')} Copy</button>${(() => { const st2 = roster(g).find(x => x.name === t.to); return st2 && waNum(st2.tel) ? `<button class="primary" data-act="wa1" data-tel="${esc(st2.tel)}" data-id="m-${esc(t.id)}">${ic('brand-whatsapp')} WhatsApp ${esc(st2.prenom || '')}</button>` : ''; })()}<button data-act="wa" data-id="m-${esc(t.id)}">${ic('brand-whatsapp')} WhatsApp (choose)</button><button data-act="share" data-id="m-${esc(t.id)}">${ic('share')} Share</button></div>`)).join('') || empty('No message to prepare right now.')}`;
 }
 
@@ -520,6 +520,7 @@ function render() {
     [/^#\/claude/, () => { cur = 'claude'; return vClaude(); }],
     [/^#\/settings/, () => { cur = 'settings'; return vSettings(); }],
     [/^#\/backups/, () => { cur = 'settings'; return vBackups(); }],
+    [/^#\/sendmany\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'messages'; return g && vSendMany(g); }],
     [/^#\/projector/, () => vProjector()],
     [/^#\/year/, () => { cur = 'year'; return vYear(); }],
     [/^#\/questions/, () => { cur = 'questions'; return vQuestions(); }],

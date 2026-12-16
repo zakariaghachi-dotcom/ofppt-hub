@@ -289,3 +289,55 @@ document.addEventListener('submit', e => {
   const ng = { id, code, filiere: g.filiere, filiereCode: g.filiereCode, niveau: g.niveau, annee: g.annee, module: g.module, moduleCode: g.moduleCode, hours: g.hours, sessionLength: g.sessionLength, color: g.color, level: g.level, etab: F.get('etab'), room: F.get('room') || '', time: F.get('time') || '', day, startDate: start, objectif: g.objectif, profile: g.profile, courseMap: g.courseMap, students: [], sessions: sess, assessments: tests, marks: {} };
   queue({ type: 'upsert', path: ['groups'], match: { id }, value: ng }); toast(`${code} created with the course of ${g.code}`); location.hash = `#/group/${id}`;
 });
+
+/* ---------- WhatsApp: contacts file (.vcf) + send to several ---------- */
+function vcfOf(g) {
+  const list = roster(g).filter(s => waNum(s.tel));
+  return list.map(s => ['BEGIN:VCARD', 'VERSION:3.0', `N:${g.code} · ${s.nom || ''};${s.prenom || ''};;;`, `FN:${g.code} · ${s.nom || ''} ${s.prenom || ''}`.trim(), `ORG:${g.code} · ${g.filiere || 'English'}`, `TEL;TYPE=CELL:+${waNum(s.tel)}`, `NOTE:OFPPT ${g.code} · CEF ${s.cef || s.id}`, 'END:VCARD'].join('\r\n')).join('\r\n');
+}
+function downloadVcf(g) {
+  const txt = vcfOf(g); if (!txt) return toast('No WhatsApp number yet in this group');
+  const name = `Contacts ${g.code}.vcf`, blob = new Blob([txt], { type: 'text/vcard' });
+  if (NATIVE && window.HubNative) { const r = new FileReader(); r.onload = () => window.HubNative.shareFile(name, 'text/vcard', String(r.result).split(',')[1]); return r.readAsDataURL(blob); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+}
+let SM = null; // send-to-several state
+const SM_FILTERS = [['all', 'Everyone'], ['absent', 'Absent last session'], ['nohw', 'Homework not done'], ['risk', 'Need attention'], ['none', 'Nobody (tick yourself)']];
+function smPick(g, f) {
+  const studs = roster(g), last = g.sessions.filter(s => s.doneDate).slice(-1)[0], hw = g.sessions.filter(s => s.hw && (s.hw.open === false || (s.hw.due && today() > s.hw.due) || s.doneDate)).slice(-1)[0], risk = new Set(warnings(g).map(r => r.s.id));
+  return new Set(studs.filter(s => f === 'all' || (f === 'absent' && last && (last.absents || []).includes(s.id)) || (f === 'nohw' && hw && !((g.hwSubs || {})[hw.n] || {})[s.id]) || (f === 'risk' && risk.has(s.id))).map(s => s.id));
+}
+function vSendMany(g) {
+  if (!SM || SM.g !== g.id) SM = { g: g.id, f: 'all', sel: smPick(g, 'all'), text: `Hello {name} 👋\n\n`, i: -1, sent: new Set() };
+  const studs = roster(g), withTel = studs.filter(s => waNum(s.tel)), tpl = templates(g, null).filter(t => !/^abs-/.test(t.id));
+  const queue = studs.filter(s => SM.sel.has(s.id) && waNum(s.tel));
+  if (SM.i >= 0) { const s = queue[SM.i];
+    return `${back('#/sendmany/' + g.id, 'Choose again')}${head(`${esc(g.code)} · ${SM.i + 1} of ${queue.length}`, 'Send to several')}
+    ${s ? card(`${esc(s.name)}`, `<div class="sub">+${esc(waNum(s.tel))}</div><div class="wtext">${esc(SM.text.replace(/\{name\}/g, s.prenom || s.name))}</div>
+      <div class="actions"><button class="primary" data-act="smsend">${ic('brand-whatsapp')} Open WhatsApp for ${esc(s.prenom || s.name)}</button><button data-act="smskip">Skip</button></div><p class="sub">WhatsApp opens with the message written: press send there, then come back here for the next one.</p>`)
+      : card('Done', `<p>${SM.sent.size} message(s) opened in WhatsApp.</p><div class="actions"><button class="primary" data-act="smreset">${ic('check')} Finish</button></div>`)}
+    <div class="prog2">${queue.map((x, k) => `<span class="${SM.sent.has(x.id) ? 'done' : k === SM.i ? 'cur' : ''}" title="${esc(x.name)}"></span>`).join('')}</div>`; }
+  return `${back('#/messages/' + g.id, 'Messages')}${head(`${esc(g.code)} · ${withTel.length}/${studs.length} trainees have a WhatsApp number`, 'Send to several')}
+  ${card('1 · Who', `<div class="chips">${SM_FILTERS.map(([k, l]) => `<button class="chip ${SM.f === k ? 'on' : ''}" data-act="smf" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="smlist">${studs.map(s => `<label class="smrow ${waNum(s.tel) ? '' : 'off'}"><input type="checkbox" data-act="smt" data-s="${esc(s.id)}" ${SM.sel.has(s.id) && waNum(s.tel) ? 'checked' : ''} ${waNum(s.tel) ? '' : 'disabled'}><span>${esc(s.name)}</span><span class="sub">${waNum(s.tel) ? '' : 'no number'}</span></label>`).join('')}</div>`)}
+  ${card('2 · Message', `<select data-act="smtpl"><option value="">Start from a ready message…</option>${tpl.map(t => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join('')}</select>
+    <textarea id="smText" rows="8">${esc(SM.text)}</textarea><p class="sub">{name} is replaced by each trainee's first name.</p>`)}
+  <div class="actions"><button class="primary" data-act="smgo">${ic('brand-whatsapp')} Start · ${queue.length} trainee(s)</button><button data-act="vcf" data-g="${esc(g.id)}">${ic('download')} Contacts file (.vcf)</button></div>
+  <p class="sub">One WhatsApp chat opens per trainee with the message ready; you press send each time. Nothing is sent automatically. For the whole class at once, a broadcast list is faster (save the contacts file first).</p>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act;
+  if (act === 'vcf') { const g = groupById(b.dataset.g); return g && downloadVcf(g); }
+  if (!SM || !act.startsWith('sm')) return; const g = groupById(SM.g), keep = () => { const t = $('#smText'); if (t) SM.text = t.value; };
+  if (act === 'smf') { keep(); SM.f = b.dataset.v; SM.sel = smPick(g, SM.f); return render(); }
+  if (act === 'smgo') { keep(); const q = roster(g).filter(s => SM.sel.has(s.id) && waNum(s.tel)); if (!q.length) return toast('Tick at least one trainee with a number'); if (!SM.text.trim()) return toast('Write the message'); SM.i = 0; SM.sent = new Set(); return render(); }
+  const q = roster(g).filter(s => SM.sel.has(s.id) && waNum(s.tel)), s = q[SM.i];
+  if (act === 'smsend' && s) { window.open(`https://wa.me/${waNum(s.tel)}?text=${encodeURIComponent(SM.text.replace(/\{name\}/g, s.prenom || s.name))}`, '_blank'); SM.sent.add(s.id); SM.i++; return render(); }
+  if (act === 'smskip') { SM.i++; return render(); }
+  if (act === 'smreset') { SM = null; location.hash = '#/messages/' + g.id; return; }
+});
+document.addEventListener('change', e => {
+  const t = e.target; if (!SM) return;
+  if (t.dataset.act === 'smt') { t.checked ? SM.sel.add(t.dataset.s) : SM.sel.delete(t.dataset.s); SM.f = ''; const b = document.querySelector('[data-act=smgo]'); if (b) b.innerHTML = `${ic('brand-whatsapp')} Start · ${roster(groupById(SM.g)).filter(s => SM.sel.has(s.id) && waNum(s.tel)).length} trainee(s)`; }
+  if (t.dataset.act === 'smtpl' && t.value) { const g = groupById(SM.g), x = templates(g, null).find(y => y.id === t.value); if (x) { SM.text = x.text.replace(/^(Bonjour|Hello)[^\n,]*[,!]?/, m => m.split(' ')[0] + ' {name},'); $('#smText').value = SM.text; } }
+});
