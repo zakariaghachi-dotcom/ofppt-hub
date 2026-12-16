@@ -1,5 +1,6 @@
 /**
- * OFPPT Hub — Drive sync script v6 (Zakaria GHACHI).
+ * OFPPT Hub — Drive sync script v7 (Zakaria GHACHI).
+ * - v7: trainees add their own WhatsApp number on their page
  * - v6: live quiz on the trainees' phones, questions to the teacher, session feedback, flashcard progress, homework photos,
  *       lesson edits saved from the app, backups list + restore, profile photo, read-only course links for colleagues
  * - v5: trainee sign-in with full name + date of birth, homework quizzes scored here
@@ -20,7 +21,7 @@ const IDS = {
   backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V', uploads: '13cGRuR7CbKAoPzZJlTuNCPn8fY4xFvkS',
   picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU', assets: '1OMnaiiyo1XGR351TFxOIQkg7GYWI6jD8'
 };
-const SCRIPT_VERSION = 6;
+const SCRIPT_VERSION = 7;
 
 __OPS__
 
@@ -108,7 +109,7 @@ function doGet(e) {
 function doPost(e) {
   const body = JSON.parse(e.postData.contents || '{}');
   if (body.action === 'hwsubmit') return out_(hwSubmit_(body));
-  if (['livejoin', 'liveans', 'ask', 'fb', 'progress'].indexOf(body.action) >= 0) return out_(traineePost_(body));
+  if (['livejoin', 'liveans', 'ask', 'fb', 'progress', 'tel'].indexOf(body.action) >= 0) return out_(traineePost_(body));
   if (body.key !== KEY) return out_({ error: 'unauthorized' });
   if (body.action === 'live') return out_(liveSet_(body));
   if (body.action === 'savelesson') return out_(saveLesson_(body));
@@ -251,7 +252,7 @@ function trainee_(p) {
   const qs = (g.questions || []), mine = qs.filter(q => q.sid === s.id).map(q => ({ at: q.at, text: q.text, answer: q.answer || '' })), faq = qs.filter(q => q.answer && q.faq).map(q => ({ text: q.text, answer: q.answer }));
   const fbDone = Object.keys(g.fbBy || {}).filter(n => (g.fbBy[n] || []).indexOf(s.id) >= 0).map(Number);
   return { ok: true, points: pts_(s.id), streak: streak, board: board, questions: mine, faq: faq, fbDone: fbDone, progress: (g.progress || {})[s.id] || null,
-    trainee: { name: s.name, prenom: s.prenom || '', id: s.id }, group: { id: g.id, code: g.code, filiere: g.filiere, module: g.module, room: g.room || '', time: g.time || '', color: g.color || '#1F7A80', etab: etabName_(data, g) },
+    trainee: { name: s.name, prenom: s.prenom || '', id: s.id, tel: s.tel || '' }, group: { id: g.id, code: g.code, filiere: g.filiere, module: g.module, room: g.room || '', time: g.time || '', color: g.color || '#1F7A80', etab: etabName_(data, g) },
     teacher: (data.trainer || {}).nom || '', sessions: sessions, tests: tests, absences: held.filter(x => (x.absents || []).indexOf(s.id) >= 0).length, held: held.length,
     badges: ((g.badges || {})[s.id] || []).map(b => b.b), participation: (g.participation || {})[s.id] || 0, updated: data.updated || '' };
 }
@@ -327,6 +328,8 @@ function traineePost_(b) {
     if (b.action === 'fb') { const n = +b.n, by = (g.fbBy = g.fbBy || {}), done = by[n] = by[n] || []; if (done.indexOf(s.id) >= 0) return { ok: true, again: true };
       done.push(s.id); const f = (g.fb = g.fb || {}), x = f[n] = f[n] || { c: {}, hard: {}, comments: [] }; const cl = Math.max(1, Math.min(5, +b.clarity || 3)); x.c[cl] = (x.c[cl] || 0) + 1;
       if (b.hard) x.hard[String(b.hard).slice(0, 20)] = (x.hard[String(b.hard).slice(0, 20)] || 0) + 1; if (b.comment) x.comments.push(String(b.comment).slice(0, 300)); write_(data); return { ok: true }; }
+    if (b.action === 'tel') { let d = String(b.tel || '').replace(/\D/g, ''); if (d.indexOf('00212') === 0) d = d.slice(5); if (d.indexOf('212') === 0) d = d.slice(3); if (d.length === 9) d = '0' + d;
+      if (!/^0[5-7]\d{8}$/.test(d)) return { error: 'tel' }; s.tel = d; s.telAt = new Date().toISOString(); log_(data, 'trainee', [{ type: 'tel', group: g.id, note: s.name }]); write_(data); return { ok: true, tel: d }; }
     if (b.action === 'progress') { g.progress = g.progress || {}; g.progress[s.id] = { known: +b.known || 0, total: +b.total || 0, streak: +b.streak || 0, at: new Date().toISOString() }; write_(data); return { ok: true }; }
     return { error: 'unknown' };
   });
