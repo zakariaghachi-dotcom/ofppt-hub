@@ -61,6 +61,7 @@ function openSearch() {
 }
 function searchAll(q) {
   const hit = t => String(t || '').toLowerCase().includes(q), res = [];
+  for (const z of DATA.archives || []) if (hit(z.code) || hit(z.filiere)) res.push(['Archive', `${z.code} · ${z.filiere || ''} (in Drive)`, '#/groups']);
   for (const g of DATA.groups) {
     if (hit(g.code) || hit(g.filiere)) res.push(['Group', `${g.code} · ${g.filiere}`, `#/group/${g.id}`]);
     for (const s of g.students || []) if (hit(s.name) || hit(s.cef)) res.push(['Trainee', `${s.name} · ${g.code}`, `#/group/${g.id}/t/${encodeURIComponent(s.id)}`]);

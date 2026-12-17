@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '3.3.0';
+const APP_VERSION = '3.3.1';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -9,7 +9,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const ls = {
   get(k, d = null) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn(e); } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { console.warn(e); if (!window.__lsWarned) { window.__lsWarned = 1; setTimeout(() => typeof toast === 'function' && toast('The storage of this browser is full: sync now while online, and ask Claude to archive old groups.'), 500); } } },
   del(k) { try { localStorage.removeItem(k); } catch { } }
 };
 const ic = n => `<svg class="ico" aria-hidden="true"><use href="#i-${n}"/></svg>`;
