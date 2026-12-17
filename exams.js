@@ -48,7 +48,7 @@ function examHtml(g, a, v, teacher) {
       ${sec.items.length < sec.need ? `<p class="warnbox">${sec.need - sec.items.length} question(s) still missing for this part${sec.k === 'reading' ? ' (Claude writes the reading text with its questions)' : ' in the question bank'}.</p>` : ''}
       ${sec.items.some(q => q.fixed) ? '<p class="extip">True (T), False (F) or Doesn’t say (DS)?</p>' : ''}
       <ol start="${sec.items[0] ? sec.items[0].no : sec.first}" class="exq">${sec.items.map(q => `<li>${esc(q.q)}<div class="exo">${q.o.map((o, i) => `<span class="${teacher && i === q.c ? 'right' : ''}">${q.fixed ? ['T', 'F', 'DS'][i] : 'ABC'[i]}. ${esc(o)}</span>`).join('')}</div></li>`).join('')}</ol>`).join('')}
-    ${plan.writing ? `<h3>Writing <span class="muted">(${plan.writing} points)</span></h3><div class="extext">${a.writingTask ? esc(a.writingTask).replace(/\n/g, '<br>') : '<i>Writing task: Claude writes it with the reading text.</i>'}</div><div class="exlines">${'<div></div>'.repeat(teacher ? 0 : 12)}</div>` : ''}
+    ${plan.writing ? `<h3>Writing <span class="muted">(${plan.writing} points)</span></h3><div class="extext">${a.writingTask ? esc(a.writingTask).replace(/\n/g, '<br>') : '<i>Writing task: Claude writes it with the reading text.</i>'}</div>${gridHtml(plan.writing, 'exgrid')}<div class="exlines">${'<div></div>'.repeat(teacher ? 0 : 12)}</div>` : ''}
     ${teacher ? `<h3>Answer key · Version ${v}</h3><div class="exkey">${key.map((k, i) => k >= 0 ? `<span>${i + 1} ${'ABC'[k]}</span>` : '').join('')}</div>` : ''}
     <div class="exfoot">${esc(g.code)} · ${esc(a.type)} · Version ${v} · ${esc(DATA.trainer.nom || '')}</div></div>`;
 }

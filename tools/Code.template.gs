@@ -1,5 +1,6 @@
 /**
  * OFPPT Hub — Drive sync script v8 (Zakaria GHACHI).
+ * - v10: online tests (CC/EFM): code, timer, autosave, server scoring, instant feedback, live monitor, close + marks
  * - v9: speaking homework (recording → inbox kind hwaudio), catch-up and mock-test results, my mistakes, DP read-only page (action dp), class WhatsApp link + teacher's WhatsApp username
  * - v8: archived groups (end of module): trainee page read only until archiveUntil, then closed
  * - v7: trainees add their own WhatsApp number on their page
@@ -23,7 +24,7 @@ const IDS = {
   backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V', uploads: '13cGRuR7CbKAoPzZJlTuNCPn8fY4xFvkS',
   picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU', assets: '1OMnaiiyo1XGR351TFxOIQkg7GYWI6jD8'
 };
-const SCRIPT_VERSION = 9;
+const SCRIPT_VERSION = 10;
 
 __OPS__
 
@@ -53,7 +54,7 @@ function applyOutbox_() {
   try { const c = CacheService.getScriptCache(); if (!c.get('pics')) { c.put('pics', '1', 600); picturesFromDoc_(); } } catch (e) { console.warn(e); }
   const folder = DriveApp.getFolderById(IDS.outbox), files = []; const it = folder.getFiles();
   while (it.hasNext()) files.push(it.next());
-  if (!files.length) return 0;
+  if (!files.length) { try { if (otPending_()) withLock_(() => { const d = read_(); if (otFlush_(d)) write_(d); }); } catch (e) { } return 0; }
   files.sort((a, b) => a.getName().localeCompare(b.getName()));
   return withLock_(() => {
     const data = read_(); let n = 0;
@@ -65,6 +66,7 @@ function applyOutbox_() {
         f.setTrashed(true); n++;
       } catch (e) { f.setName('ERREUR-' + f.getName()); }
     });
+    if (otFlush_(data)) n++;
     if (n) write_(data);
     return n;
   });
@@ -91,6 +93,7 @@ function doGet(e) {
   if (p.action === 'livepoll') return out_(livePoll_(p));
   if (p.action === 'share') return out_(share_(p));
   if (p.action === 'dp') return out_(dp_(p));
+  if (p.action === 'otresult') return out_(otResult_(p));
   if (p.action === 'sharefile') return out_(shareFile_(p));
   if (p.key !== KEY) return out_({ error: 'unauthorized' });
   ensureTrigger_();
@@ -106,15 +109,18 @@ function doGet(e) {
   if (action === 'ping') return out_({ ok: true, version: SCRIPT_VERSION });
   if (action === 'backups') return out_({ backups: list_(IDS.backups) });
   if (action === 'liveres') return out_(liveRes_(p));
+  if (action === 'otmonitor') return out_(otMonitor_(p));
   return out_({ error: 'unknown action' });
 }
 
 function doPost(e) {
   const body = JSON.parse(e.postData.contents || '{}');
   if (body.action === 'hwsubmit') return out_(hwSubmit_(body));
+  if (['otstart', 'otsave', 'otsubmit'].indexOf(body.action) >= 0) return out_(otTrainee_(body));
   if (['livejoin', 'liveans', 'ask', 'fb', 'progress', 'tel', 'catchup', 'mock'].indexOf(body.action) >= 0) return out_(traineePost_(body));
   if (body.key !== KEY) return out_({ error: 'unauthorized' });
   if (body.action === 'live') return out_(liveSet_(body));
+  if (['otclose', 'otextra', 'otreopen'].indexOf(body.action) >= 0) return out_(otTeacher_(body));
   if (body.action === 'savelesson') return out_(saveLesson_(body));
   if (body.action === 'restore') return out_(restore_(body));
   if (body.action === 'asset') return out_(asset_(body));
@@ -247,7 +253,7 @@ function trainee_(p) {
     const k = { CC1: 'cc1', CC2: 'cc2', EFM: 'efm' }[a.type], tn = m[k + 'Topic'], topic = tn ? (a.topics || []).filter(t => t.n === tn)[0] : null;
     return { type: a.type, date: a.doneDate || a.plannedDate || '', covers: a.covers || '', format: a.format || 'Written', talkMin: a.talkMin || null,
       topic: topic ? { n: topic.n, t: topic.t, q: topic.q } : null, absent: !!m[k + 'Abs'],
-      mark: a.published ? (m[k] == null ? null : m[k]) : null, max: a.type === 'EFM' ? 40 : 20, feedback: a.published ? (m[k + 'Feedback'] || '') : '', rubric: a.published ? (m[k + 'Rubric'] || null) : null, published: !!a.published };
+      mark: a.published ? (m[k] == null ? null : m[k]) : null, max: a.type === 'EFM' ? 40 : 20, writing: a.format === 'Oral' ? 0 : (a.paper && a.paper.plan ? +a.paper.plan.writing || 0 : (a.type === 'EFM' ? 10 : 0)), online: !!(a.online && a.online.mode && a.online.mode !== 'paper'), feedback: a.published ? (m[k + 'Feedback'] || '') : '', rubric: a.published ? (m[k + 'Rubric'] || null) : null, published: !!a.published };
   });
   const pts_ = sid => { let p = ((g.participation || {})[sid] || 0) * 5 + ((g.badges || {})[sid] || []).length * 10;
       (g.sessions || []).forEach(x => { const z = ((g.hwSubs || {})[x.n] || {})[sid]; if (z) p += 10 + Math.round(10 * (z.max ? z.score / z.max : 0)) + (z.late ? 0 : 5); });
@@ -262,7 +268,8 @@ function trainee_(p) {
     else if (it.t === 'listen' && Array.isArray(mk)) mk.forEach((v, j) => { if (v === 0) mistakes.push({ q: it.qs[j].q, o: it.qs[j].o, c: it.qs[j].c, k: 'listening', s: x.n, text: it.text }); }); }); });
   const catchup = Object.keys(g.catchup || {}).filter(n => (g.catchup[n] || {})[s.id]).map(Number), mocks = {};
   Object.keys(g.mocks || {}).forEach(t => { const v = (g.mocks[t] || {})[s.id]; if (v) mocks[t] = v; });
-  return { ok: true, mistakes: mistakes.slice(-60), catchup: catchup, mocks: mocks, teacherWa: (data.trainer || {}).wa || '', points: pts_(s.id), streak: streak, board: board, questions: mine, faq: faq, fbDone: fbDone, progress: (g.progress || {})[s.id] || null,
+  const online = (g.assessments || []).filter(a => a.online && a.online.pack && a.online.mode !== 'paper' && (a.online.open || otGet_(g.id, a.type, s.id))).map(a => { const at = otGet_(g.id, a.type, s.id); return { type: a.type, minutes: a.online.minutes, open: !!a.online.open, started: !!at, done: !!(at && at.done), writing: !!a.online.pack.writing, n: a.online.pack.n }; });
+  return { ok: true, online: online, mistakes: mistakes.slice(-60), catchup: catchup, mocks: mocks, teacherWa: (data.trainer || {}).wa || '', points: pts_(s.id), streak: streak, board: board, questions: mine, faq: faq, fbDone: fbDone, progress: (g.progress || {})[s.id] || null,
     archived: g.archived ? { at: g.archived, until: g.archiveUntil || '' } : null,
     trainee: { name: s.name, prenom: s.prenom || '', id: s.id, tel: s.tel || '' }, group: { id: g.id, code: g.code, filiere: g.filiere, module: g.module, room: g.room || '', time: g.time || '', color: g.color || '#1F7A80', etab: etabName_(data, g), waLink: g.waLink || '' },
     teacher: (data.trainer || {}).nom || '', sessions: sessions, tests: tests, absences: held.filter(x => (x.absents || []).indexOf(s.id) >= 0).length, held: held.length,
@@ -401,4 +408,96 @@ function dp_(p) {
   });
   const tr = data.trainer || {};
   return { ok: true, formateur: tr.nom || '', matricule: tr.matricule || '', groups: groups, updated: data.updated || '' };
+}
+
+/* ---------- v10: online tests ----------
+   assessments[].online = {mode, minutes, reveal: now|close|never, open, code, openedAt, closedAt, pack:{n, pts, reading, writing:{task, pts, min}, A:{items, key}, B:{…}}}
+   Attempts live in ScriptProperties ("ot|gid|type|sid") while the test runs; finished ones are copied into marks (otFlush_). */
+const OTP_ = () => PropertiesService.getScriptProperties();
+function otKey_(gid, type, sid) { return 'ot|' + gid + '|' + type + '|' + sid; }
+function otGet_(gid, type, sid) { const v = OTP_().getProperty(otKey_(gid, type, sid)); return v ? JSON.parse(v) : null; }
+function otPut_(gid, type, sid, at) { OTP_().setProperty(otKey_(gid, type, sid), JSON.stringify(at)); }
+function otPending_() { const all = OTP_().getProperties(); return Object.keys(all).some(k => k.indexOf('ot|') === 0 && JSON.parse(all[k]).done && !JSON.parse(all[k]).flushed); }
+function otEnds_(at, a) { return at.start + ((+a.online.minutes || 60) + (at.extra || 0)) * 60000; }
+function otPublic_(pack, ver) { return pack[ver].items.map(q => ({ no: q.no, k: q.k, q: q.q, o: q.o, fixed: !!q.fixed })); }
+function otScore_(pack, at) {
+  const P = pack[at.ver], sk = {}; let ok = 0, n = 0;
+  P.items.forEach(q => { const c = P.key[q.no - 1]; if (c == null || c < 0) return; n++; const r = sk[q.k] = sk[q.k] || [0, 0]; r[1]++; if (+at.ans[q.no - 1] === c) { ok++; r[0]++; } });
+  return { mcq: Math.round(ok * (pack.pts || 0.5) * 100) / 100, max: Math.round(n * (pack.pts || 0.5) * 100) / 100, right: ok, n: n, skills: sk };
+}
+function otFinish_(a, at) { if (at.done) return at; at.done = Date.now(); at.res = otScore_(a.online.pack, at); return at; }
+function otTrainee_(b) {
+  if (b.action === 'otstart') {
+    const data = read_(), who = identify_(data, b); if (who.error) return who;
+    const g = who.g, s = who.s, a = (g.assessments || []).filter(x => x.type === b.type)[0];
+    if (!a || !a.online || !a.online.pack) return { error: 'notest' };
+    let at = otGet_(g.id, a.type, s.id);
+    if (!at) { if (!a.online.open) return { error: 'closed' }; if (String(b.code || '').trim() !== String(a.online.code)) return { error: 'code' };
+      at = { ver: Math.random() < 0.5 ? 'A' : 'B', start: Date.now(), ans: [], text: '', leaves: 0, extra: 0 }; otPut_(g.id, a.type, s.id, at); }
+    const tok = Utilities.getUuid().replace(/-/g, '').slice(0, 20); CACHE_().put('ott:' + tok, JSON.stringify({ g: g.id, t: a.type, sid: s.id }), 21600);
+    CACHE_().put('otpk:' + g.id + ':' + a.type, JSON.stringify({ minutes: a.online.minutes, pack: a.online.pack, open: a.online.open }), 21600);
+    if (at.done || !a.online.open && !at.done) { if (!at.done) { otFinish_(a, at); otPut_(g.id, a.type, s.id, at); } return { ok: true, tok: tok, done: true }; }
+    const P = a.online.pack;
+    return { ok: true, tok: tok, ver: at.ver, items: otPublic_(P, at.ver), reading: P.reading || null, writing: P.writing || null, pts: P.pts, ends: otEnds_(at, a), now: Date.now(), ans: at.ans, text: at.text || '', leaves: at.leaves || 0 };
+  }
+  const tk = JSON.parse(CACHE_().get('ott:' + String(b.tok || '')) || 'null'); if (!tk) return { error: 'session' };
+  let ac = JSON.parse(CACHE_().get('otpk:' + tk.g + ':' + tk.t) || 'null');
+  if (!ac) { const d = read_(), g = d.groups.filter(x => x.id === tk.g)[0], a = g && g.assessments.filter(x => x.type === tk.t)[0]; if (!a) return { error: 'notest' }; ac = { minutes: a.online.minutes, pack: a.online.pack, open: a.online.open }; }
+  const a = { online: { minutes: ac.minutes, pack: ac.pack } }, at = otGet_(tk.g, tk.t, tk.sid); if (!at) return { error: 'session' };
+  if (at.done) return { ok: true, done: true };
+  if (Array.isArray(b.ans)) at.ans = b.ans.slice(0, 200).map(x => x == null || x === '' ? null : +x);
+  if (b.text != null) at.text = String(b.text).slice(0, 6000);
+  if (b.leaves != null) at.leaves = Math.max(at.leaves || 0, +b.leaves || 0);
+  at.seen = Date.now();
+  const late = Date.now() > otEnds_(at, a) + 60000;
+  if (b.action === 'otsubmit' || late) { otFinish_(a, at); at.secs = Math.round((at.done - at.start) / 1000); otPut_(tk.g, tk.t, tk.sid, at); return { ok: true, done: true, late: late }; }
+  otPut_(tk.g, tk.t, tk.sid, at); return { ok: true, ends: otEnds_(at, a), now: Date.now() };
+}
+/* result for the trainee: score now; corrections only when the teacher allows (now, or after closing) */
+function otResult_(p) {
+  const data = read_(), who = identify_(data, p); if (who.error) return who;
+  const g = who.g, s = who.s, a = (g.assessments || []).filter(x => x.type === p.type)[0]; if (!a || !a.online) return { error: 'notest' };
+  const at = otGet_(g.id, a.type, s.id), m = (g.marks || {})[s.id] || {}, k = { CC1: 'cc1', CC2: 'cc2', EFM: 'efm', CC3: 'cc3' }[a.type] || a.type.toLowerCase();
+  const on = m[k + 'Online'], res = at && at.res ? at.res : on ? on.res : null; if (!res) return { error: 'notdone' };
+  const P = a.online.pack, ver = at ? at.ver : on.ver, ans = at ? at.ans : on.ansArr || [];
+  const show = a.online.reveal === 'now' || (a.online.reveal !== 'never' && !a.online.open);
+  const out = { ok: true, type: a.type, res: res, writing: P.writing ? { pts: P.writing.pts, pending: m[k + 'Writing'] == null, mark: m[k + 'Writing'], prop: m[k + 'Writing'] != null ? m[k + 'WritingProp'] || null : null } : null, reveal: show, waiting: !show && a.online.reveal !== 'never' };
+  if (show) out.fix = P[ver].items.filter(q => P[ver].key[q.no - 1] >= 0 && +ans[q.no - 1] !== P[ver].key[q.no - 1]).map(q => ({ no: q.no, k: q.k, q: q.q, o: q.o, c: P[ver].key[q.no - 1], mine: ans[q.no - 1] == null ? null : +ans[q.no - 1], why: q.why || '' }));
+  return out;
+}
+/* copy finished attempts into the marks (one hub write) */
+function otFlush_(data) {
+  const props = OTP_(), all = props.getProperties(); let n = 0;
+  Object.keys(all).filter(x => x.indexOf('ot|') === 0).forEach(key => {
+    const at = JSON.parse(all[key]); if (!at.done || at.flushed) return;
+    const [, gid, type, sid] = key.split('|'), g = (data.groups || []).filter(x => x.id === gid)[0], a = g && (g.assessments || []).filter(x => x.type === type)[0]; if (!a) return;
+    const k = { CC1: 'cc1', CC2: 'cc2', EFM: 'efm', CC3: 'cc3' }[type] || type.toLowerCase(), M = (g.marks = g.marks || {}), m = (M[sid] = M[sid] || {}), w = a.online.pack.writing;
+    const str = (at.ans || []).map(x => x == null ? '-' : 'ABC'[x]).join('');
+    m[k + 'Mcq'] = at.res.mcq; m[k + 'Scan'] = { ans: str, ver: at.ver, at: new Date(at.done).toISOString(), online: true, doubts: [] };
+    m[k + 'Online'] = { ver: at.ver, ansArr: at.ans, res: at.res, leaves: at.leaves || 0, secs: at.secs || 0, start: new Date(at.start).toISOString(), at: new Date(at.done).toISOString() };
+    if (w) { m[k + 'WritingText'] = at.text || ''; if (m[k + 'Writing'] == null) m[k + 'WPending'] = true; }
+    m[k] = Math.round((at.res.mcq + (w ? (+m[k + 'Writing'] || 0) : 0)) * 100) / 100; delete m[k + 'Abs'];
+    at.flushed = true; props.setProperty(key, JSON.stringify(at)); n++;
+  });
+  return n;
+}
+function otMonitor_(p) {
+  const all = OTP_().getProperties(), pre = 'ot|' + p.gid + '|' + p.type + '|', rows = {};
+  let flush = false;
+  Object.keys(all).filter(x => x.indexOf(pre) === 0).forEach(key => { const at = JSON.parse(all[key]); if (at.done && !at.flushed) flush = true;
+    rows[key.slice(pre.length)] = { ver: at.ver, answered: (at.ans || []).filter(x => x != null).length, words: String(at.text || '').trim() ? String(at.text).trim().split(/\s+/).length : 0, leaves: at.leaves || 0, start: at.start, seen: at.seen || at.start, extra: at.extra || 0, done: at.done || null, mcq: at.res ? at.res.mcq : null, max: at.res ? at.res.max : null }; });
+  if (flush) withLock_(() => { const d = read_(); if (otFlush_(d)) write_(d); });
+  return { ok: true, now: Date.now(), rows: rows };
+}
+function otTeacher_(b) {
+  return withLock_(() => {
+    const data = read_(), g = data.groups.filter(x => x.id === b.gid)[0], a = g && g.assessments.filter(x => x.type === b.type)[0]; if (!a || !a.online) return { error: 'notest' };
+    if (b.action === 'otextra') { const at = otGet_(g.id, a.type, b.sid); if (!at || at.done) return { error: 'notstarted' }; at.extra = (at.extra || 0) + (+b.min || 5); otPut_(g.id, a.type, b.sid, at); return { ok: true }; }
+    if (b.action === 'otreopen') { const at = otGet_(g.id, a.type, b.sid); if (!at) return { error: 'notstarted' }; delete at.done; delete at.res; delete at.flushed; at.extra = (at.extra || 0) + 5; otPut_(g.id, a.type, b.sid, at); return { ok: true }; }
+    const props = OTP_(), all = props.getProperties(), pre = 'ot|' + g.id + '|' + a.type + '|';
+    Object.keys(all).filter(x => x.indexOf(pre) === 0).forEach(key => { const at = JSON.parse(all[key]); if (!at.done) { otFinish_(a, at); at.secs = Math.round((at.done - at.start) / 1000); props.setProperty(key, JSON.stringify(at)); } });
+    otFlush_(data); a.online.open = false; a.online.closedAt = new Date().toISOString(); if (!a.doneDate) a.doneDate = Utilities.formatDate(new Date(), 'Africa/Casablanca', 'yyyy-MM-dd');
+    log_(data, 'app', [{ type: 'otclose', group: g.id, assessment: a.type }]); write_(data); CACHE_().remove('otpk:' + g.id + ':' + a.type);
+    return { ok: true, data: data };
+  });
 }
