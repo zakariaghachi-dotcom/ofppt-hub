@@ -67,6 +67,7 @@ a.btn{text-decoration:none;color:var(--ink)}a.btn.primary{color:#fff;background:
 @media (min-width:900px){.otwrap{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:start}.otside{margin-top:0;position:sticky;top:130px;background:var(--card);border-radius:16px;padding:12px;box-shadow:var(--shadow)}.ottext{display:block;max-height:none}.ottoggle{display:none}#app.sub-view:has(.otwrap){max-width:1100px}.otbar{top:64px}}
 body.intest .tabs{display:none!important}body.intest .wrap{padding-top:16px}.lockbox{background:var(--orangebg);color:var(--orange);border-radius:14px;padding:10px 14px;margin:10px 0;font-weight:600}
 .ltr{background:var(--tint);border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14.5px;line-height:1.55}.ltr p{margin:6px 0}button.small{padding:5px 10px;font-size:12.5px}
+.steps{padding-left:20px;margin:8px 0}.steps li{margin:4px 0;color:var(--faint)}.steps li.done{color:var(--soft);text-decoration:line-through}.steps li.now{color:var(--ink)}
 /* desktop / laptop layout */
 .tbrand{display:none}.hgrid>div>h2:first-child{margin-top:22px}
 @media (min-width:900px){
@@ -168,6 +169,7 @@ function todoList() {
   const due = D.sessions.some(s => s.done) ? dueCards().length : 0; if (due) out.push(['', 'cards', `${due} words to revise`, 'Flashcards · 3 minutes', 'data-pm="cards" data-tab="practice"']);
   for (const s of D.sessions.filter(x => x.done && x.absent && !(D.catchup || []).includes(x.n) && (x.summary || x.recap))) out.push(['o', 'redo', `Catch up S${s.n}: you were absent`, `${s.title} · 10 minutes`, `data-catch="${s.n}"`]);
   if (D.group.waLink && !LS.get('st.wajoin.' + D.group.id)) out.push(['', 'wa', 'Join the class WhatsApp group', 'Messages from your teacher and the class', 'data-wajoin']);
+  { const t = (D.tests || []).find(x => x.speakGrid && !x.mark); if (t) { const steps = (t.after || 7) >= 7 ? TALK8 : TALK6, i = Math.min(D.sessions.filter(s => s.done).length, steps.length - 1); out.push(['o', 'mic', 'My presentation: ' + steps[i], t.topic ? 'Topic: ' + t.topic.t : 'Topic given in class', 'data-tab="me"']); } }
   if (!D.trainee.tel) out.push(['', 'phone', 'Add your WhatsApp number', 'For class messages from your teacher', 'data-tab="me"']);
   if (next && next.date === today()) out.push(['o', 'bolt', 'Live quiz in class', 'Tap when your teacher says so', 'data-live']);
   return out;
@@ -199,6 +201,7 @@ function vMe() {
   ${D.badges.length ? `<h2>My badges</h2><div class="card">${D.badges.map(b => `<span class="badge ok" style="margin:3px">${si('star', 'ico')} ${esc(BADGE[b] || b)}</span>`).join('')}</div>` : ''}
   <h2>My WhatsApp number</h2><div class="card"><form id="telf"><p class="sub" style="margin-top:0">${D.trainee.tel ? 'Saved: <b>' + esc(D.trainee.tel) + '</b>. You can change it.' : 'Add your number so your teacher can send you class messages (homework, tests, absences). Only your teacher sees it.'}</p><input class="plain" id="telin" type="tel" inputmode="tel" placeholder="06 12 34 56 78" value="${esc(D.trainee.tel || '')}"><button class="primary" style="width:100%;margin-top:8px">${D.trainee.tel ? 'Update my number' : 'Save my number'}</button></form></div>
   ${D.teacherWa ? `<h2>My teacher on WhatsApp</h2><div class="card"><p class="sub" style="margin-top:0">Write to your teacher with the WhatsApp username <b>${esc(D.teacherWa)}</b> (no phone number needed).</p><a class="btn primary" style="display:flex;justify-content:center;gap:8px;align-items:center" href="${esc(waUrl())}" target="_blank" rel="noopener">${si('wa')} Message ${esc(D.teacherWa)}</a>${D.group.waLink ? `<a class="btn" style="display:flex;justify-content:center;gap:8px;align-items:center;margin-top:8px" href="${esc(D.group.waLink)}" target="_blank" rel="noopener" data-wajoin>${si('wa')} Class WhatsApp group</a>` : ''}</div>` : ''}
+  ${talkCard()}
   ${myTalks()}
   <h2>Ask my teacher</h2><div class="card"><form id="askf"><textarea id="askt" placeholder="Your question about the lessons, homework or tests…" style="min-height:90px"></textarea><button class="primary" style="width:100%;margin-top:8px">Send my question</button></form>
     ${(D.questions || []).slice().reverse().map(q => `<div class="qa"><div><b>Me:</b> ${esc(q.text)}</div><div class="a">${q.answer ? '<b>Teacher:</b> ' + esc(q.answer) : '<span class="sub">Waiting for an answer…</span>'}</div></div>`).join('')}</div>
@@ -573,6 +576,19 @@ function listenBlock(s) { const L = s.listening, T = L.tasks || {};
   ${T.gist || (T.detail || []).length ? `<div style="margin-top:10px">${[T.gist].concat(T.detail || []).filter(Boolean).map((q, i) => `<div class="qa"><div><b>${i + 1}. ${esc(q.q)}</b>${q.o ? `<div class="sub">${q.o.map((o, j) => `${'ABC'[j]}. ${esc(o)}`).join(' · ')}</div>` : ''}</div><button class="small" data-lans>Show the answer</button><div class="a" hidden>${esc(q.o ? q.o[q.c] : q.a || '')}</div></div>`).join('')}</div>` : ''}</div>`; }
 function myTalks() { const L = D.speak || []; if (!L.length) return '';
   return `<h2>My presentations</h2><div class="card">${L.map(z => `<div class="qa"><div><b>S${z.n}</b> · ${z.r.total}/12 <span class="sub">(voice ${z.r.v}/3 · eye contact ${z.r.e}/3 · structure ${z.r.s}/3 · language ${z.r.l}/3)</span></div>${z.r.note ? `<div class="a">${esc(z.r.note)}</div>` : ''}</div>`).join('')}</div>`; }
+
+/* ---------- v3.5: my presentation (oral CC prepared from S1) ---------- */
+const TALK8 = ['Get your topic · say in 30 seconds why it matters', 'Plan: your 3 key ideas', 'Start and finish: a hook and a strong close', 'Link your ideas: signposting (First… Moving on… To sum up…)', 'Voice, eye contact and body language', 'Add a visual · full rehearsal with a partner', 'PRESENT: 2–3 minutes + 1 question'];
+const TALK6 = ['Get your topic · why it matters · your 3 key ideas', 'A hook and a strong close', 'Link your ideas: signposting', 'Voice, body language, a visual · full rehearsal', 'PRESENT: 2–3 minutes + 1 question'];
+const SGRID = [['Voice: pace, volume, pauses', 4], ['Eye contact and body', 4], ['Structure: hook, points, signposting, close', 4], ['Language: words and grammar', 4], ['Content and timing', 2], ['Answering the question', 2]];
+function talkCard() {
+  const t = (D.tests || []).find(x => x.speakGrid); if (!t) return '';
+  const steps = (t.after || 7) >= 7 ? TALK8 : TALK6, done = D.sessions.filter(s => s.done).length, cur = Math.min(done, steps.length - 1);
+  return `<h2>My presentation · ${esc(t.type)} oral</h2><div class="card">${t.topic ? `<span class="badge warn">Topic n° ${t.topic.n}</span> <b>${esc(t.topic.t)}</b><ol class="sub">${t.topic.q.map(q => `<li>${esc(q)}</li>`).join('')}</ol>` : '<p class="sub">Your teacher gives you your topic in the first session.</p>'}
+  <p class="sub">You build this talk step by step in the last hour of every session (Speak up). On ${esc(fmt(t.date))} you present it: 2–3 minutes + 1 question, marked /20.</p>
+  <ol class="steps">${steps.map((x, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : ''}">${i === cur ? '<b>This week: </b>' : ''}${esc(x)}</li>`).join('')}</ol>
+  <details><summary class="sub"><b>How your presentation is marked (/20)</b></summary><table class="wgrid">${SGRID.map(([l, p]) => `<tr><td>${l}</td><td>${p}</td></tr>`).join('')}</table></details></div>`;
+}
 function render() {
   const app = $('#app'), tabs = $('#tabs');
   if (!D) { app.innerHTML = login(); tabs.hidden = true; } else {

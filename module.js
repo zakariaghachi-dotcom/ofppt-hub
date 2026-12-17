@@ -14,6 +14,7 @@ function week1Checks(g) {
     [!!s1.lessonFileId, `S1 lesson ready${s1.title ? ': ' + esc(s1.title) : ''}`, s1.lessonFileId ? '' : `<a class="btn" href="#/group/${g.id}/s/1">Open S1</a>`],
     [!!(s1.hw), 'S1 homework quiz ready', ''],
     [!!g.waLink, 'Class WhatsApp group link saved (step 3)', ''],
+    ...(g.assessments.some(x => x.speakGrid) ? [(() => { const a = g.assessments.find(x => x.speakGrid), k = markKey(a.type), n = roster(g).filter(s => ((g.marks || {})[s.id] || {})[k + 'Topic']).length; return [roster(g).length && n === roster(g).length, `Presentation topics drawn (${a.type} oral): ${n}/${roster(g).length}`, `<a class="btn" href="#/tests/${g.id}/${a.type}">Topics and draw</a>`]; })()] : []),
     [!!g.sessions.length && g.sessions.every(s => s.plannedDate), `${g.sessions.length} sessions planned`, ''],
     [g.assessments.some(a => a.type === 'Diagnostic' && (a.doneDate || roster(g).some(s => ((g.marks || {})[s.id] || {}).diag != null))), 'Diagnostic test done (S1)', ''],
   ];

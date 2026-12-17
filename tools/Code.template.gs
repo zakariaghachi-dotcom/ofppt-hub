@@ -265,7 +265,7 @@ function trainee_(p) {
     const k = { CC1: 'cc1', CC2: 'cc2', EFM: 'efm' }[a.type], tn = m[k + 'Topic'], topic = tn ? (a.topics || []).filter(t => t.n === tn)[0] : null;
     return { type: a.type, date: a.doneDate || a.plannedDate || '', covers: a.covers || '', format: a.format || 'Written', talkMin: a.talkMin || null,
       topic: topic ? { n: topic.n, t: topic.t, q: topic.q } : null, absent: !!m[k + 'Abs'],
-      mark: a.published ? (m[k] == null ? null : m[k]) : null, max: a.type === 'EFM' ? 40 : 20, writing: a.format === 'Oral' ? 0 : (a.paper && a.paper.plan ? +a.paper.plan.writing || 0 : (a.type === 'EFM' ? 10 : 0)), online: !!(a.online && a.online.mode && a.online.mode !== 'paper'), feedback: a.published ? (m[k + 'Feedback'] || '') : '', rubric: a.published ? (m[k + 'Rubric'] || null) : null, published: !!a.published };
+      mark: a.published ? (m[k] == null ? null : m[k]) : null, max: a.type === 'EFM' ? 40 : 20, writing: a.format === 'Oral' ? 0 : (a.paper && a.paper.plan ? +a.paper.plan.writing || 0 : (a.type === 'EFM' ? 10 : 0)), online: !!(a.online && a.online.mode && a.online.mode !== 'paper'), speakGrid: !!a.speakGrid, after: a.afterSession || null, sessionsN: (g.sessions || []).length, feedback: a.published ? (m[k + 'Feedback'] || '') : '', rubric: a.published ? (m[k + 'Rubric'] || null) : null, published: !!a.published };
   });
   const pts_ = sid => { let p = ((g.participation || {})[sid] || 0) * 5 + ((g.badges || {})[sid] || []).length * 10;
       (g.sessions || []).forEach(x => { const z = ((g.hwSubs || {})[x.n] || {})[sid]; if (z) p += 10 + Math.round(10 * (z.max ? z.score / z.max : 0)) + (z.late ? 0 : 5); });

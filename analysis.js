@@ -2,7 +2,7 @@
    scan helpers (live class results, who's missing, absent), classroom countdown timer, name picker in the lesson viewer. */
 'use strict';
 const SKILL_FR = { reading: 'Compréhension écrite', vocab: 'Vocabulaire', grammar: 'Grammaire', functions: 'Fonctions langagières', writing: 'Production écrite' };
-const RUB_FR = { content: 'Contenu et pertinence', organisation: 'Organisation et gestion du temps', language: 'Grammaire et vocabulaire', delivery: 'Voix, prononciation, aisance', nonverbal: 'Langage corporel et notes' };
+const RUB_FR = { question: 'Réponse aux questions', content: 'Contenu et pertinence', organisation: 'Organisation et gestion du temps', language: 'Grammaire et vocabulaire', delivery: 'Voix, prononciation, aisance', nonverbal: 'Langage corporel et notes' };
 const r1 = v => v == null ? '—' : fmtPts(Math.round(v * 10) / 10);
 
 /* ---------- statistics of one test ---------- */
@@ -25,8 +25,8 @@ function examStats(g, a) {
       it.n++; sk.n++; p.n++; if (x === vv.key[i]) { it.right++; sk.r++; p.r++; } else if (x >= 0) it.wrong[m.ord[x]]++; else it.blank++; });
   }
   const skills = [];
-  if (oral) { for (const [rk, rl] of RUBRIC) { const v = marked.map(r => r.rub && r.rub[rk]).filter(x => x != null).map(Number); if (v.length) skills.push({ k: rk, name: rl, fr: RUB_FR[rk], pct: Math.round(mean(v) / 4 * 100) }); }
-    for (const r of marked) if (r.rub) { const ps = per[r.s.id] = {}; for (const [rk] of RUBRIC) if (r.rub[rk] != null) ps[rk] = { n: 4, r: +r.rub[rk] }; } }
+  if (oral) { for (const [rk, rl] of (typeof rubricOf === 'function' ? rubricOf(g, k) : RUBRIC)) { const v = marked.map(r => r.rub && r.rub[rk]).filter(x => x != null).map(Number); if (v.length) skills.push({ k: rk, name: rl, fr: RUB_FR[rk], pct: Math.round(mean(v) / 4 * 100) }); }
+    for (const r of marked) if (r.rub) { const ps = per[r.s.id] = {}; for (const [rk, , mx] of (typeof rubricOf === 'function' ? rubricOf(g, k) : RUBRIC)) if (r.rub[rk] != null) ps[rk] = { n: mx || 4, r: +r.rub[rk] }; } }
   else {
     for (const [sk] of plan.sections) if (skill[sk] && skill[sk].n) skills.push({ k: sk, name: OMR.SKILL_NAME[sk], fr: SKILL_FR[sk], pct: Math.round(skill[sk].r / skill[sk].n * 100) });
     if (plan.writing) { const ws = marked.map(r => r.w).filter(x => x != null && x !== '').map(Number); if (ws.length) { skills.push({ k: 'writing', name: 'Writing', fr: SKILL_FR.writing, pct: Math.round(mean(ws) / plan.writing * 100) }); for (const r of marked) if (r.w != null && r.w !== '') (per[r.s.id] = per[r.s.id] || {}).writing = { n: plan.writing, r: +r.w }; } }

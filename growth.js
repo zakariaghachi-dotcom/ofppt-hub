@@ -47,14 +47,14 @@ function vNewGroup(tplId) {
     <div><label>Room</label><input name="room" value="${esc(last.room || '')}"></div>
     <div><label>Colour</label><input type="color" name="color" value="${esc(tpl ? tpl.color || '#1F7A80' : '#1F7A80')}"></div>
     </div><div class="actions"><button class="primary">${ic('plus')} Create the group</button></div>
-    <p class="sub">Sessions every week on that weekday (holidays skipped). 40 h: CC1 after S3, CC2 after S6, EFM in S8. 30 h: CC1 after S3, EFM in the last session. Next: the Week 1 pack opens; send the class list from there.</p></form>`)}`;
+    <p class="sub">Sessions every week on that weekday (holidays skipped). CC1 written after S3 · CC2 oral = the presentation each trainee prepares from S1 (Speak up, last hour of every session), in the session before the EFM · EFM in the last session. Next: the Week 1 pack opens; send the class list, then draw the presentation topics.</p></form>`)}`;
 }
 function blankCourse(hours, len, start) {
   const n = Math.max(1, Math.round(hours / (len || 5))), dates = planDates(start, n);
   const sessions = dates.map((d, i) => ({ n: i + 1, hours: len || 5, title: `Session ${i + 1}`, plannedDate: d }));
   const at = (k, after, covers) => ({ type: k, afterSession: after, covers, format: 'Written', plannedDate: dates[after - 1] });
   const tests = [{ type: 'Diagnostic', afterSession: 1, covers: '—', format: 'Written', plannedDate: dates[0] }];
-  if (n >= 8) tests.push(at('CC1', 3, 'S1–S3'), at('CC2', 6, 'S4–S6'), at('EFM', n, `S1–S${n - 1}`)); else tests.push(at('CC1', Math.min(3, n - 1) || 1, 'S1–S3'), at('EFM', n, `S1–S${n - 1}`));
+  tests.push(at('CC1', Math.min(3, n - 2) || 1, 'S1–S3'), { ...at('CC2', Math.max(2, n - 1), 'Presentation prepared since S1'), format: 'Oral', speakGrid: true, prepMin: 0, talkMin: 3 }, at('EFM', n, `S1–S${n - 1}`));
   return { sessions, tests };
 }
 document.addEventListener('submit', e => {
@@ -63,12 +63,13 @@ document.addEventListener('submit', e => {
   const tv = F.get('tpl') || '', src = tv.startsWith('g:') ? groupById(tv.slice(2)) : (DATA.library || []).find(t => t.id === tv), hours = +F.get('hours') || 40;
   let sessions, tests;
   if (src && src.sessions && src.sessions.length) { const dates = planDates(start, src.sessions.length); sessions = libSessions(src.sessions).map((s, i) => { s.plannedDate = dates[i]; if (s.hw) s.hw.due = dates[i + 1] || addDays(dates[i], 7); return s; });
-    tests = (src.assessments || []).map(a => { const c = JSON.parse(JSON.stringify(a)); delete c.doneDate; delete c.analysis; delete c.paper; delete c.published; delete c.remedialDone; const s = sessions.find(x => x.n === (a.afterSession || 1)); if (s) c.plannedDate = s.plannedDate; return c; }); }
+    tests = (src.assessments || []).map(a => { const c = JSON.parse(JSON.stringify(a)); delete c.doneDate; delete c.analysis; delete c.paper; delete c.published; delete c.remedialDone; delete c.online; if (c.type === 'CC1') { c.format = 'Written'; delete c.topics; } if (c.type === 'CC2') { Object.assign(c, { format: 'Oral', speakGrid: true, afterSession: Math.max(2, sessions.length - 1), covers: 'Presentation prepared since S1', prepMin: 0, talkMin: 3 }); delete c.topics; } const s = sessions.find(x => x.n === (c.afterSession || 1)); if (s) c.plannedDate = s.plannedDate; return c; });
+    if (!tests.some(t => t.type === 'CC2')) { const n = sessions.length; tests.splice(tests.length - 1, 0, { type: 'CC2', afterSession: n - 1, covers: 'Presentation prepared since S1', format: 'Oral', speakGrid: true, prepMin: 0, talkMin: 3, plannedDate: sessions[n - 2].plannedDate }); } }
   else ({ sessions, tests } = blankCourse(hours, 5, start));
   const id = code.toLowerCase().replace(/[^a-z0-9]/g, ''), day = parseD(start).toLocaleDateString('fr-FR', { weekday: 'long' }), T = src || {};
   const ng = { id, code, filiere: F.get('filiere') || T.filiere || '', filiereCode: T.filiereCode || '', niveau: F.get('niveau') || T.niveau || '', annee: T.annee || '', module: T.module || 'Anglais technique', moduleCode: T.moduleCode || '',
     hours: src ? (T.hours || hours) : hours, sessionLength: T.sessionLength || 5, color: F.get('color') || T.color || '#1F7A80', level: F.get('level'), etab: F.get('etab'), room: F.get('room') || '', time: F.get('time') || '', day, startDate: start,
-    objectif: T.objectif || '', profile: T.profile || null, courseMap: T.courseMap || null, autoLessons: true, students: [], sessions, assessments: tests, marks: {} };
+    objectif: T.objectif || '', profile: T.profile || null, courseMap: T.courseMap || null, autoLessons: true, speakPlan: true, students: [], sessions, assessments: tests, marks: {} };
   queue({ type: 'upsert', path: ['groups'], match: { id }, value: ng }); toast(`${code} created · ${sessions.length} sessions`); location.hash = `#/week1/${id}`;
 });
 

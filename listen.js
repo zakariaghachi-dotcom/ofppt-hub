@@ -3,7 +3,10 @@
 const audioUrl = id => `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}`;
 const SPK = [['v', 'Voice', 'pace, volume, pauses'], ['e', 'Eye contact and body', 'looks at the audience, posture, gestures'], ['s', 'Structure', 'hook, clear points, signposting, close'], ['l', 'Language', 'words and grammar of the session, clear meaning']];
 const SPK_PLAN = ['Stand, breathe, eye contact', 'Voice: pace, volume, pauses', 'Structure: hook, three points, close', 'Signposting: “First… Moving on… To sum up…”', 'Body language and gestures', 'Using a visual (slide, object, photo)', 'Answering questions, handling nerves', 'Final presentation (2–3 minutes)'];
-const speakSkill = s => (s.speakup && s.speakup.skill) || SPK_PLAN[(s.n - 1) % SPK_PLAN.length];
+const TALK8 = ['Get your topic · say in 30 seconds why it matters', 'Plan: your 3 key ideas', 'Start and finish: a hook and a strong close', 'Link your ideas: signposting', 'Voice, eye contact and body language', 'Add a visual · full rehearsal with a partner', 'PRESENT (CC2 oral): 2–3 minutes + 1 question'];
+const TALK6 = ['Get your topic · why it matters · your 3 key ideas', 'A hook and a strong close', 'Link your ideas: signposting', 'Voice, body language, a visual · full rehearsal', 'PRESENT (CC2 oral): 2–3 minutes + 1 question'];
+const talkSteps = g => { const n = g.sessions.length, a = g.assessments.find(x => x.speakGrid), last = a ? a.afterSession : n - 1; return last >= 7 ? TALK8 : TALK6; };
+const speakSkill = s => { const g = DATA.groups.find(x => x.sessions.includes(s)); if (s.speakup && s.speakup.skill) return s.speakup.skill; if (g && g.speakPlan) { const st = talkSteps(g)[s.n - 1]; return st || 'EFM revision'; } return SPK_PLAN[(s.n - 1) % SPK_PLAN.length]; };
 
 /* ---------- listening ---------- */
 function audioPlayer(L, id) {
