@@ -115,13 +115,13 @@ function vReportHours(ym) {
     ${planned.length ? `<p class="sub">⚠ ${planned.length} past session(s) this month are not marked done: ${planned.map(({ g, s }) => `${esc(g.code)} S${s.n}`).join(', ')}.</p>` : ''}</div>
   <div class="doc"><section class="page">${docHead('État des heures réalisées', `Mois de ${label}`)}
     <div class="tbl"><table><tr><th>Date</th><th>Groupe</th><th>Filière</th><th>Module</th><th>Séance</th><th>Établissement</th><th>Heures</th></tr>
-    ${rows.map(({ g, s }) => `<tr><td>${esc(fmtFr(s.doneDate))}</td><td>${esc(g.code)}</td><td>${esc(g.filiere || '')}</td><td>${esc(g.module || '')}</td><td>S${s.n}</td><td>${esc(g.archivedStub ? g.etabName || '' : etabOf(g).name)}</td><td>${s.doneHours ?? s.hours} h</td></tr>`).join('') || '<tr><td colspan="7">Aucune séance réalisée ce mois-ci.</td></tr>'}</table></div>
+    ${rows.map(({ g, s }) => `<tr><td>${esc(fmtFr(s.doneDate))}</td><td>${esc(g.code)}</td><td>${esc(g.filiere || '')}</td><td>${esc(g.module || '')}</td><td>S${s.n}${isTeams(s) ? ' (à distance)' : ''}</td><td>${esc(g.archivedStub ? g.etabName || '' : etabOf(g).name)}</td><td>${s.doneHours ?? s.hours} h</td></tr>`).join('') || '<tr><td colspan="7">Aucune séance réalisée ce mois-ci.</td></tr>'}</table></div>
     <h3>Récapitulatif</h3><div class="tbl"><table><tr><th>Groupe</th><th>Heures du mois</th><th>Heures réalisées depuis le début du module</th><th>Masse horaire</th></tr>${DATA.groups.filter(g => tot[g.code] || (!g.archived && g.sessions.some(s => (s.plannedDate || '').startsWith(ym)))).map(g => `<tr><td>${esc(g.code)}</td><td>${tot[g.code] || 0} h</td><td>${doneHours(g)} h</td><td>${g.hours} h</td></tr>`).join('')}${(DATA.archives || []).filter(z => tot[z.code]).map(z => `<tr><td>${esc(z.code)}</td><td>${tot[z.code]} h</td><td>${z.hoursDone || ''} h</td><td>${z.hours || ''} h</td></tr>`).join('')}<tr><th>Total</th><th>${all} h</th><th></th><th></th></tr></table></div>
     <p>Arrêté le présent état à ${all} heure(s) pour le mois de ${label}.</p>
     <div class="fsign"><div class="sign">Visa du Directeur Pédagogique : ______________________</div>${trainerSign()}</div></section></div>`;
 }
 function hoursXls(ym) {
-  const rows = DATA.groups.concat((DATA.archives || []).map(z => ({ ...z, sessions: z.done || [], archivedStub: true }))).flatMap(g => g.sessions.filter(s => s.doneDate && s.doneDate.startsWith(ym)).map(s => [fmtFr(s.doneDate), g.code, g.filiere || '', g.module || '', 'S' + s.n, g.archivedStub ? g.etabName || '' : etabOf(g).name, +(s.doneHours ?? s.hours)]));
+  const rows = DATA.groups.concat((DATA.archives || []).map(z => ({ ...z, sessions: z.done || [], archivedStub: true }))).flatMap(g => g.sessions.filter(s => s.doneDate && s.doneDate.startsWith(ym)).map(s => [fmtFr(s.doneDate), g.code, g.filiere || '', g.module || '', 'S' + s.n + (isTeams(s) ? ' (à distance)' : ''), g.archivedStub ? g.etabName || '' : etabOf(g).name, +(s.doneHours ?? s.hours)]));
   xls(`Heures realisees - ${ym}`, [[ym, [['Date', 'Groupe', 'Filière', 'Module', 'Séance', 'Établissement', 'Heures']].concat(rows)]]);
 }
 

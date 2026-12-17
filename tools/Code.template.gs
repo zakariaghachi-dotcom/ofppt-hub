@@ -255,6 +255,7 @@ function trainee_(p) {
   const sessions = (g.sessions || []).map(x => { const sub = (subs[x.n] || {})[s.id] || null, before = !!(s.joined && x.doneDate && x.doneDate < s.joined), showHw = !lock && (x.hw && (x.doneDate || x.hw.open === true) && x.hw.open !== false && !before || (x.hw && sub));
     if (lock) return { n: x.n, title: x.title, objective: '', date: x.doneDate || x.plannedDate || '', done: !!x.doneDate, absent: false, late: false, locked: true, recap: null, summary: null, practice: [], hw: null, hwSub: null };
     return { n: x.n, title: x.title, objective: x.objective || '', date: x.doneDate || x.plannedDate || '', done: !!x.doneDate, before: before,
+      online: x.mode === 'teams', teams: x.mode === 'teams' && !x.doneDate ? (x.teamsLink || g.teamsLink || '') : '',
       absent: !before && (x.absents || []).indexOf(s.id) >= 0, late: (x.lates || []).indexOf(s.id) >= 0,
       recap: x.doneDate || x.recapOpen ? (x.recap || null) : null, summary: x.doneDate || x.recapOpen ? (x.summary || null) : null,
       listening: (x.doneDate || x.recapOpen) && x.listening && x.listening.audioFileId ? { title: x.listening.title || '', audio: x.listening.audioFileId, secs: x.listening.secs || 0, lines: x.listening.lines || [], tasks: x.listening.tasks || null } : null,
@@ -414,7 +415,7 @@ function dp_(p) {
     return { code: g.code, filiere: g.filiere || '', niveau: g.niveau || '', module: g.module || '', etab: etabName_(data, g), color: g.color || '#1F7A80', archived: g.archived || null,
       horaire: [g.day, g.time, g.room ? 'salle ' + g.room : ''].filter(String).join(' · '), heuresPrevues: g.hours || 0, heuresRealisees: held.reduce((t, x) => t + (+x.doneHours || +x.hours || 0), 0),
       assiduite: seats ? Math.round((seats - absTot) / seats * 100) : null,
-      seances: (g.sessions || []).map(x => ({ n: x.n, titre: x.title || '', objectif: x.objectifFr || '', prevue: x.plannedDate || '', realisee: x.doneDate || '', heures: x.doneHours || x.hours || '', absents: (x.absents || []).length })),
+      seances: (g.sessions || []).map(x => ({ n: x.n, titre: x.title || '', objectif: x.objectifFr || '', prevue: x.plannedDate || '', realisee: x.doneDate || '', heures: x.doneHours || x.hours || '', distance: x.mode === 'teams', absents: (x.absents || []).length })),
       evaluations: (g.assessments || []).filter(a => a.type !== 'Diagnostic').map(a => { const k = K[a.type], v = studs.map(t => ((g.marks || {})[t.id] || {})[k]).filter(x => x != null);
         return { type: a.type, format: a.format || 'Written', prevue: a.plannedDate || '', realisee: a.doneDate || '', notes: v.length, moyenne: v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length * 100) / 100 : null, sur: a.type === 'EFM' ? 40 : 20 }; }),
       stagiaires: studs.map(t => { const m = (g.marks || {})[t.id] || {}; return { nom: t.name, cef: t.cef || '', absences: held.filter(x => (x.absents || []).indexOf(t.id) >= 0).length, cc1: m.cc1 == null ? null : m.cc1, cc2: m.cc2 == null ? null : m.cc2, efm: m.efm == null ? null : m.efm }; }) };
