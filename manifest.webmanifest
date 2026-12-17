@@ -1,15 +1,37 @@
 {
-  "name": "OFPPT Hub",
-  "short_name": "OFPPT Hub",
-  "description": "Hub pédagogique : séances, leçons, évaluations et classeur du formateur",
-  "start_url": "./#/",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#F4F6FA",
-  "theme_color": "#FAFBFD",
-  "lang": "fr",
-  "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
-  ]
+ "name": "OFPPT Hub",
+ "short_name": "OFPPT Hub",
+ "description": "Hub pédagogique : séances, leçons, évaluations et classeur du formateur",
+ "start_url": "./#/",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#EEF3F7",
+ "theme_color": "#14484E",
+ "lang": "fr",
+ "icons": [
+  {
+   "src": "icons/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icons/icon-192-maskable.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icons/icon-512-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
 }

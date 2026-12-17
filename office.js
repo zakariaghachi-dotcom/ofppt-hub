@@ -89,8 +89,8 @@ function vYear() {
   return `${head('All groups · sessions, tests and holidays', 'Year view')}
   <div class="cards2">${G.map(g => card(`${tag(g)} ${esc(g.module || '')}`, `<div class="row2"><span>Hours done</span><b>${doneHours(g)} / ${g.hours} h</b></div>${progBar(pct(g))}<div class="sub">${g.sessions.filter(s => s.doneDate).length}/${g.sessions.length} sessions · ${g.assessments.filter(a => a.doneDate && a.type !== 'Diagnostic').length}/${g.assessments.filter(a => a.type !== 'Diagnostic').length} tests</div>`)).join('')}</div>
   ${months.map(m => { const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), list = []; for (let i = 1; i <= days; i++) list.push(new Date(m.getFullYear(), m.getMonth(), i, 12));
-    return card(m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }), `<div class="ygrid" style="grid-template-columns:90px repeat(${days},1fr)"><span></span>${list.map(d => `<span class="yh ${[0, 6].includes(d.getDay()) ? 'we' : ''} ${iso(d) === today() ? 'now' : ''}">${d.getDate()}</span>`).join('')}
-      ${G.map(g => `<span class="yg">${tag(g)}</span>${list.map(d => `<span class="yc">${cell(g, d)}</span>`).join('')}`).join('')}</div>`); }).join('')}
+    return card(m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }), `<div class="yscroll"><div class="ygrid" style="grid-template-columns:90px repeat(${days},1fr)"><span></span>${list.map(d => `<span class="yh ${[0, 6].includes(d.getDay()) ? 'we' : ''} ${iso(d) === today() ? 'now' : ''}">${d.getDate()}</span>`).join('')}
+      ${G.map(g => `<span class="yg">${tag(g)}</span>${list.map(d => `<span class="yc">${cell(g, d)}</span>`).join('')}`).join('')}</div></div>`); }).join('')}
   <p class="sub">Number = session · C1/C2/EF = test day · filled = done · dot = holiday.</p>`;
 }
 

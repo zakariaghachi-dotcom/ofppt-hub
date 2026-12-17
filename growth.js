@@ -173,7 +173,47 @@ function fridayReminders(startId) {
   const out = [], items = typeof weeklyCheck === 'function' ? weeklyCheck() : [], n = items.length;
   for (let k = 0, d = new Date(); out.length < 4 && k < 35; k++, d = new Date(Date.now() + k * 864e5)) {
     if (d.getDay() !== 5) continue; const at = new Date(d); at.setHours(19, 0, 0, 0); if (at <= new Date()) continue;
-    out.push({ id: startId + out.length, title: n ? `Week check: ${n} thing(s) not done` : 'Week check: all done ✓', body: n ? items.slice(0, 3).map(x => Array.isArray(x) ? x[0] : String(x)).join(' · ') : 'Reports, marks and writings are up to date. Have a good weekend!', at });
+    out.push({ id: startId + out.length, title: 'Friday week check', body: n ? `At the last sync: ${n} thing(s) not done (${items.slice(0, 2).map(x => Array.isArray(x) ? x[0] : String(x)).join(' · ')}). Open the app for the up-to-date list.` : 'Open the app to check that reports, marks and writings are up to date.', at });
   }
   return out;
 }
+
+/* ---------- health check, demo trainee, end-of-year export ---------- */
+let HC = null;
+async function runHealth() {
+  const R = [], add = (ok, t, fix) => R.push([ok, t, fix || '']);
+  HC = { running: true, rows: R }; render();
+  let v = null; try { const r = await API.get({ action: 'ping' }); v = r.version; } catch (e) { }
+  add(v != null, v != null ? `Sync script answers (version ${v})` : 'Sync script does not answer', 'Check the internet connection, or redeploy the script.');
+  if (v != null) add(v >= 11, `Script version ${v} ${v >= 11 ? '= latest' : '< 11'}`, 'Deploy “OFPPT Hub – script de synchro v11 (à copier)”.');
+  const p = ls.get(LS.pending, []).length; add(!p, p ? `${p} change(s) waiting to be sent` : 'Every change is sent to Drive', 'Tap the sync button while online.');
+  let used = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); used += ((localStorage.getItem(k) || '').length + k.length) * 2; } } catch (e) { }
+  const mb = used / 1048576; add(mb < 3.5, `Storage used in this browser: ${mb.toFixed(1)} MB of about 5 MB`, 'Archive finished groups (Close the module).');
+  const dg = liveGroups().find(g => (g.students || []).some(s => s.demo));
+  if (dg && v != null) { try { const api = ls.get(LS.api), r = await (await fetch(`${api}?${new URLSearchParams({ action: 'trainee', name: 'demo trainee', dob: '20000101' })}`)).json(); add(!!r.ok, r.ok ? 'Trainee page sign-in works (demo trainee)' : 'Trainee page sign-in fails: ' + (r.error || ''), 'Check the demo trainee, then the script.'); } catch (e) { add(false, 'Trainee page cannot be reached', 'Check the internet connection.'); } }
+  else add(false, 'No demo trainee yet: sign-in not tested', 'Group › Trainees › “Add a demo trainee”.');
+  if (v != null) { const g = liveGroups()[0]; try { const r = await API.get({ action: 'otmonitor', gid: g ? g.id : 'x', type: 'CC1' }); add(!!r.ok, r.ok ? 'Online tests are available' : 'Online tests: ' + (r.error || 'no answer'), 'Deploy script v10 or later.'); } catch (e) { add(false, 'Online tests cannot be reached', ''); } }
+  HC = { running: false, rows: R }; render();
+}
+function healthCard() {
+  return card(`${ic('heart-rate-monitor')} Health check`, `<p class="sub">Checks the script, the sync, the storage, the trainee page sign-in and online tests. Run it after a script update and before an online test.</p>
+    ${HC ? HC.rows.map(([ok, t, fix]) => `<div class="row"><span class="pill ${ok ? 'done' : 'warn'}">${ok ? '✓' : '!'}</span><span class="t"><b>${esc(t)}</b>${!ok && fix ? `<span class="muted">${esc(fix)}</span>` : ''}</span></div>`).join('') + (HC.running ? '<p class="sub">Checking…</p>' : '') : ''}
+    <div class="actions"><button class="primary" data-act="health">${ic('player-play')} ${HC ? 'Run again' : 'Run the health check'}</button></div>`);
+}
+function demoCard(g) {
+  const d = (g.students || []).find(s => s.demo);
+  return card(`${ic('eye')} See what trainees see`, d ? `<p class="sub">Demo trainee: sign in on the trainee page with <b>Demo Trainee</b> · date of birth <b>01/01/2000</b>. Not counted in lists, attendance, marks or documents.</p><div class="actions"><button data-act="demoopen">${ic('link')} Open the trainee page as the demo trainee</button><button data-act="demodel" data-g="${esc(g.id)}">${ic('trash')} Remove the demo trainee</button></div>`
+    : `<p class="sub">Add a demo trainee to this group to open the trainee page exactly as a trainee sees it (lessons, homework, online tests).</p><div class="actions"><button data-act="demoadd" data-g="${esc(g.id)}">${ic('user-plus')} Add a demo trainee</button></div>`);
+}
+function exportCard() {
+  return card(`${ic('download')} End-of-year export`, `<p class="sub">Everything for your records: all data (JSON), Excel files of marks and attendance, and the PDFs made by Claude. Finished groups are already in Drive › OFPPT Hub › archives.</p>
+    <div class="actions"><button data-act="expjson">${ic('download')} All data (JSON)</button><a class="btn" href="#/exports">${ic('table')} Excel exports</a><button data-act="ask" data-t="${esc(`End-of-year export: make the PDFs of the classeur, the end-of-module reports, the results analyses and the relevés for every group of ${acYear(today())} (including the groups in the Drive archives) and put them in documents › Export ${acYear(today())}`)}">${ic('pdf')} All PDFs from Claude</button></div>`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act, g = b.dataset.g && groupById(b.dataset.g);
+  if (act === 'health') return runHealth();
+  if (act === 'demoadd' && g) { queue({ type: 'upsert', path: ['groups', { id: g.id }, 'students'], match: { id: 'demo-' + g.id }, value: { demo: true, nom: 'DEMO', prenom: 'Trainee', name: 'DEMO Trainee', cef: '2000010100000' } }); return toast('Demo trainee added'); }
+  if (act === 'demodel' && g) { queue({ type: 'remove', path: ['groups', { id: g.id }, 'students'], match: { id: 'demo-' + g.id } }); return toast('Demo trainee removed'); }
+  if (act === 'demoopen') { try { localStorage.setItem('st.id', JSON.stringify({ name: 'demo trainee', dob: '20000101' })); localStorage.setItem('st.api', JSON.stringify(ls.get(LS.api))); localStorage.removeItem('st.data'); } catch (x) { } open(STUDENT_PAGE, '_blank'); return; }
+  if (act === 'expjson') { const bl = new Blob([JSON.stringify(DATA, null, 1)], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = `OFPPT Hub - all data - ${today()}.json`; document.body.appendChild(a); a.click(); a.remove(); }
+});

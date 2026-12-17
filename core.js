@@ -1,7 +1,7 @@
 /* OFPPT Hub v2.3 — offline-first teaching hub. App UI in English; documents for the DP in French.
    Data lives in Google Drive (hub.json) behind the owner's Apps Script. */
 'use strict';
-const APP_VERSION = '3.3.1';
+const APP_VERSION = '3.4.0';
 const NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const DEVICE = NATIVE ? 'phone' : (/Android|iPhone/i.test(navigator.userAgent) ? 'phone-web' : 'laptop');
 const LS = { data: 'hub.data', pending: 'hub.pending', api: 'hub.api', key: 'hub.key', lastSync: 'hub.lastSync', docs: 'hub.docs', seenVersion: 'hub.seenVersion', todoDone: 'hub.todoDone', live: 'hub.live', outq: 'hub.outq' };
@@ -30,7 +30,7 @@ const rel = s => { const n = daysTo(s); if (n === null) return ''; if (n === 0) 
 const groupById = id => DATA.groups.find(g => g.id === id);
 const liveGroups = () => DATA.groups.filter(g => !g.archived);
 const student = (g, id) => (g.students || []).find(s => s.id === id);
-const roster = g => (g.students || []).slice().sort((a, b) => (a.nom || a.name || '').localeCompare(b.nom || b.name || '', 'fr') || (a.prenom || '').localeCompare(b.prenom || '', 'fr'));
+const roster = g => (g.students || []).filter(s => !s.demo).sort((a, b) => (a.nom || a.name || '').localeCompare(b.nom || b.name || '', 'fr') || (a.prenom || '').localeCompare(b.prenom || '', 'fr'));
 const doneHours = g => g.sessions.reduce((a, s) => a + (s.doneDate ? (s.doneHours ?? s.hours) : 0), 0);
 const pct = g => g.hours ? Math.min(100, Math.round(doneHours(g) / g.hours * 100)) : 0;
 const assessFor = (g, n) => g.assessments.filter(a => a.afterSession === n && a.type !== 'Diagnostic');
@@ -38,11 +38,12 @@ const sessStatus = s => s.doneDate ? ['done', 'Done'] : (s.plannedDate && daysTo
 const ccAvg = (g, t) => { const v = Object.values(g.marks || {}).map(m => m[t]).filter(x => x !== undefined && x !== null && x !== ''); return v.length ? v.reduce((a, b) => a + +b, 0) / v.length : null; };
 const absCount = (g, id) => g.sessions.reduce((a, s) => a + (s.absents || []).filter(x => x === id).length, 0);
 const initials = s => esc(((s.nom || s.name || '?')[0] || '') + ((s.prenom || ' ')[0] || ''));
+const inSession = (st, s) => !st.joined || !(s.doneDate || s.plannedDate) || (s.doneDate || s.plannedDate) >= st.joined;
 function attendanceRate(g) {
-  const held = g.sessions.filter(s => s.doneDate), n = roster(g).length;
-  if (!held.length || !n) return null;
-  const abs = held.reduce((a, s) => a + (s.absents || []).length, 0);
-  return Math.round(100 - abs / (held.length * n) * 100);
+  const held = g.sessions.filter(s => s.doneDate), R = roster(g);
+  if (!held.length || !R.length) return null;
+  const abs = held.reduce((a, s) => a + (s.absents || []).length, 0), seats = held.reduce((a, s) => a + R.filter(st => inSession(st, s)).length, 0);
+  return seats ? Math.round(100 - abs / seats * 100) : null;
 }
 function nextSession() {
   const list = [];

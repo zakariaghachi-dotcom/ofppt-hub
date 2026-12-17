@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1F7A80"><meta name="color-scheme" content="light">
+<meta name="theme-color" content="#14484E"><meta name="color-scheme" content="light">
 <title>My English class</title>
 <link rel="icon" href="icons/icon-192.png"><link rel="manifest" href="student.webmanifest"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@600;700;800&display=swap">
 <style>
-:root{--bg:#EEF4F7;--card:#fff;--ink:#14233A;--soft:#4A5B70;--faint:#7B8A9C;--tint:#E3EEF1;--teal:#1F7A80;--teal2:#2A9DA0;--orange:#F08A3E;--green:#1E8A5A;--greenbg:#E0F4EA;--red:#C8453A;--redbg:#FBE7E4;--orangebg:#FFF0E3;--line:#E2EAEE;--shadow:0 1px 2px rgba(20,35,58,.06),0 6px 20px rgba(20,35,58,.06)}
-*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+:root{--bg:#EEF3F7;--card:#fff;--ink:#12303A;--soft:#46616B;--faint:#7B929B;--tint:#E3EFF1;--teal:#0F7B7B;--teal2:#148F8F;--orange:#F07A49;--green:#1E8A5A;--greenbg:#E0F4EA;--red:#C8453A;--redbg:#FBE7E4;--orangebg:#FFF0E3;--line:#E2EAEE;--shadow:0 1px 2px rgba(20,35,58,.06),0 6px 20px rgba(20,35,58,.06)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .wrap{max-width:720px;margin:0 auto;padding:18px 16px 90px}
 h1{font-size:24px;margin:4px 0 2px}h2{font-size:18px;margin:22px 0 8px}h3{margin:0 0 6px;font-size:16px}
 .sub{color:var(--faint);font-size:13px}.card{background:var(--card);border-radius:18px;padding:16px;box-shadow:var(--shadow);margin:10px 0}
@@ -64,6 +65,7 @@ a.btn{text-decoration:none;color:var(--ink)}a.btn.primary{color:#fff;background:
 .skrow{display:flex;align-items:center;gap:10px;padding:6px 0}.skrow span:first-child{width:130px}.skbar{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}.skbar i{display:block;height:100%;background:var(--teal)}
 .wgrid{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0}.wgrid th,.wgrid td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}.wgrid th{background:var(--tint)}
 @media (min-width:900px){.otwrap{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:start}.otside{margin-top:0;position:sticky;top:130px;background:var(--card);border-radius:16px;padding:12px;box-shadow:var(--shadow)}.ottext{display:block;max-height:none}.ottoggle{display:none}#app.sub-view:has(.otwrap){max-width:1100px}.otbar{top:64px}}
+body.intest .tabs{display:none!important}body.intest .wrap{padding-top:16px}.lockbox{background:var(--orangebg);color:var(--orange);border-radius:14px;padding:10px 14px;margin:10px 0;font-weight:600}
 /* desktop / laptop layout */
 .tbrand{display:none}.hgrid>div>h2:first-child{margin-top:22px}
 @media (min-width:900px){
@@ -79,6 +81,17 @@ a.btn{text-decoration:none;color:var(--ink)}a.btn.primary{color:#fff;background:
 }
 @media (min-width:1200px){.lgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media print{.tabs,.sumbar,.noprint{display:none!important}body,html{background:#fff;color:#000}.wrap{padding:0;max-width:none}.card{box-shadow:none;padding:0}.sum h2{break-after:avoid}.sum tr{break-inside:avoid}}.lessonbody{display:none;margin-top:8px}.open .lessonbody{display:block}
+
+/* 3.4 style */
+body{background-image:linear-gradient(rgba(20,72,78,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(20,72,78,.035) 1px,transparent 1px);background-size:44px 44px;background-attachment:fixed}
+h1,h2,h3,.otscore,.kpi b,.tbrand b{font-family:Montserrat,Inter,system-ui,sans-serif;letter-spacing:-.01em}h1{font-weight:800}
+.card{border-radius:22px;border:1px solid rgba(255,255,255,.8);box-shadow:0 1px 0 #fff inset,0 1px 3px rgba(18,48,58,.06),0 16px 30px -18px rgba(18,48,58,.28)}
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,#1D6E71 0%,#14484E 60%,#0E3439 100%)!important;border-left:6px solid var(--teal);box-shadow:0 18px 36px -20px rgba(14,52,57,.8)}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:30px 30px;pointer-events:none}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 55%);pointer-events:none}.hero>*{position:relative;z-index:1}
+button.primary,a.btn.primary,.btn.primary{background:linear-gradient(180deg,#169393,#0E7272)!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 16px -8px rgba(15,123,123,.7)}
+.otcard.live{border:2px solid var(--orange)!important}.otcode,.badge.warn{}
+@media (min-width:900px){.tabs{background:linear-gradient(175deg,#1D6468,#14484E 60%,#0E3439)!important;color:#fff}.tabs button{color:rgba(255,255,255,.8)!important;background:transparent}.tabs button.on{background:rgba(255,255,255,.16)!important;color:#fff!important}.tbrand{color:#fff}.tbrand span{color:rgba(255,255,255,.65)!important}}
 </style>
 </head>
 <body>
@@ -165,6 +178,7 @@ function vHome() {
   if (D.archived) return `<div class="hero"><div class="sub">${esc(D.group.code)}</div><h1>Module finished 🎓</h1><div class="sub">Thank you, ${esc(D.trainee.prenom || D.trainee.name)}! Your page stays open (read only) until ${esc(fmt(D.archived.until))}.</div></div>${myMarks()}<p class="sub center">Your lessons and summaries are still in Lessons for revision.</p>`;
   return `<div class="hero"><div class="top"><div class="grow"><div class="sub">${esc(D.group.etab)} · ${esc(D.group.code)}</div><h1>Hello ${esc(D.trainee.prenom || D.trainee.name)} 👋</h1><div class="sub">English · ${esc(D.teacher)}</div></div><button class="iconbtn" id="refresh" aria-label="Refresh">${si('refresh')}</button></div></div>
   <div class="kpis"><div class="kpi"><span>Attendance</span><b>${att == null ? '—' : att + '%'}</b></div><div class="kpi"><span>Average</span><b>${avg == null ? '—' : avg.toFixed(1)}<small style="font-size:12px">${avg == null ? '' : '/20'}</small></b></div><div class="kpi"><span>Points</span><b>${D.points || 0}${D.streak ? `<small style="font-size:12px"> 🔥${D.streak}</small>` : ''}</b></div></div>
+  ${D.testLock ? '<div class="lockbox">An online test is open: lessons, summaries and practice come back when you finish it.</div>' : ''}
   ${onlineCards()}
   ${installCard()}
   <div class="hgrid"><div>
@@ -192,6 +206,7 @@ function vMe() {
 const rated = n => (D.fbDone || []).includes(n) || LS.get('st.fb.' + D.group.id + '.' + n);
 function lessonTags(s) {
   const t = [];
+  if (s.before) t.push('<span class="badge">Before you arrived</span>');
   if (s.absent) t.push('<span class="badge bad">Absent · catch up</span>');
   if (s.hw) t.push(s.hwSub ? `<span class="badge ok">Homework ${s.hwSub.score}/${s.hwSub.max}</span>` : s.hw.open ? `<span class="badge warn">Homework to do</span>` : '');
   if (s.done && !rated(s.n) && D.sessions.filter(x => x.done).slice(-2).includes(s)) t.push('<span class="badge warn">Rate it</span>');
@@ -484,7 +499,7 @@ function vOT() {
 async function otSave(final) {
   if (!OT) return; LS.set(otKey(OT.type), { ans: OT.ans, text: OT.text, leaves: OT.leaves });
   if (!otDirty && !final) return; otDirty = false;
-  try { const r = await post({ action: final ? 'otsubmit' : 'otsave', tok: OT.tok, ans: OT.ans, text: OT.text, leaves: OT.leaves });
+  try { const r = await post({ action: final ? 'otsubmit' : 'otsave', tok: OT.tok, ans: OT.ans, text: OT.text, leaves: OT.leaves, away: OT.away || 0 });
     if (r.ends) OT.ends = r.ends - OT.off; if (r.done && !final) return otAfter();
     OT.saved = true; const el = $('#otSaved'); if (el) el.textContent = 'Saved ✓'; return r;
   } catch { otDirty = true; const el = $('#otSaved'); if (el) el.textContent = 'Offline: your answers are kept on this phone and sent when the connection is back.'; if (final) throw new Error('offline'); }
@@ -495,7 +510,7 @@ async function otStart(t, code) {
   err = ''; if (r.done) return otShowResult(t);
   const loc = LS.get(otKey(t), {});
   OT = { type: t, tok: r.tok, items: r.items, reading: r.reading, writing: r.writing, ends: r.ends, off: r.now - Date.now(), i: 0, flags: [], showText: false,
-    ans: (r.ans && r.ans.some(x => x != null) ? r.ans : loc.ans) || [], text: r.text || loc.text || '', leaves: Math.max(r.leaves || 0, loc.leaves || 0) };
+    ans: (r.ans && r.ans.some(x => x != null) ? r.ans : loc.ans) || [], text: r.text || loc.text || '', leaves: Math.max(r.leaves || 0, loc.leaves || 0), away: r.away || 0 };
   view = { kind: 'ot' }; clearInterval(otT);
   otT = setInterval(() => { if (!OT) return clearInterval(otT); const left = Math.max(0, Math.round((OT.ends - otNow()) / 1000)), el = $('#otT'); if (el) el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (left <= 0) otFinish(true); else if (otDirty && left % 15 === 0) otSave(); }, 1000);
   scrollTo(0, 0); render();
@@ -528,7 +543,7 @@ function vOTRes() {
     : `<div class="card">${r.waiting ? `Your teacher shows the corrections when the test is closed. <button data-otres="${esc(t)}">Check again</button>` : 'Corrections are not shown for this test.'}</div>`}`;
 }
 document.addEventListener('toggle', e => { if (OT && e.target.dataset && 'otmap' in e.target.dataset) OT.mapOpen = e.target.open; }, true);
-document.addEventListener('visibilitychange', () => { if (OT && document.visibilityState === 'hidden') { OT.leaves++; otDirty = true; otSave(); } });
+document.addEventListener('visibilitychange', () => { if (!OT) return; if (document.visibilityState === 'hidden') { OT.hid = Date.now(); otSave(); } else if (OT.hid) { const sec = Math.round((Date.now() - OT.hid) / 1000); OT.hid = 0; if (sec > 5) { OT.leaves++; OT.away = (OT.away || 0) + sec; otDirty = true; otSave(); } } });
 function otClick(t) {
   if (t.dataset.ot) { const o = (D.online || []).find(x => x.type === t.dataset.ot); if (o && o.started) { otStart(o.type, ''); } else { view = { kind: 'otjoin', type: t.dataset.ot }; err = ''; render(); } return true; }
   if (t.dataset.otgo) { const c = ($('#otCode') || {}).value || ''; if (!/^\d{4}$/.test(c.trim())) { const e2 = $('#otErr'); if (e2) e2.textContent = 'Type the 4-digit code.'; return true; } t.disabled = true; otStart(t.dataset.otgo, c.trim()); return true; }
@@ -551,10 +566,11 @@ function render() {
     document.documentElement.style.setProperty('--teal', D.group.color || '#1F7A80');
     const vs = view && D.sessions.find(x => x.n === view.n);
     const sub = !!(view && (view.kind === 'live' || vs || /^ot/.test(view.kind))) || !!(quiz && quiz.kind);
+    document.body.classList.toggle('intest', !!(view && view.kind === 'ot' && OT));
     app.innerHTML = view && view.kind === 'ot' && OT ? vOT() : view && view.kind === 'otjoin' ? vOTJoin(view.type) : view && view.kind === 'otres' ? vOTRes() : quiz && quiz.kind ? vQuizX() : view && view.kind === 'live' ? vLive() : vs && view.kind === 'catch' ? vCatch(vs) : vs && view.kind === 'lesson' ? vLesson(vs) : vs && view.kind === 'sum' ? vSummary(vs) : vs && view.kind === 'hw' ? vDoHw(vs) : tab === 'lessons' ? vLessons() : tab === 'homework' ? vHomework() : tab === 'practice' ? vPractice() : tab === 'me' ? vMe() : vHome();
     app.classList.toggle('sub-view', sub);
     const todo = D.sessions.filter(x => x.hw && x.hw.open && !x.hwSub).length;
-    tabs.hidden = sub; tabs.innerHTML = `<span class="tbrand"><img src="icons/ofppt.png" alt=""><b>English</b><span>${esc(D.group.code)}</span></span>` + [['home', 'Home', 'home'], ['lessons', 'Lessons', 'book'], ['homework', 'Homework', 'clip', todo], ['practice', 'Practice', 'bulb'], ['me', 'Me', 'user']].map(([k, l, i, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${si(i)}${n ? `<span class="dot">${n}</span>` : ''}${l}</button>`).join('');
+    tabs.hidden = sub; tabs.innerHTML = `<span class="tbrand"><img src="icons/mark.png" alt=""><b>English</b><span>${esc(D.group.code)}</span></span>` + [['home', 'Home', 'home'], ['lessons', 'Lessons', 'book'], ['homework', 'Homework', 'clip', todo], ['practice', 'Practice', 'bulb'], ['me', 'Me', 'user']].map(([k, l, i, n]) => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}">${si(i)}${n ? `<span class="dot">${n}</span>` : ''}${l}</button>`).join('');
   }
 }
 document.addEventListener('submit', e => { if (e.target.id === 'cf') { e.preventDefault(); const d = $('#dd').value, m = $('#dm').value, y = $('#dy').value; if (!d || !m || !y) { err = 'Choose your day, month and year of birth.'; return render(); }

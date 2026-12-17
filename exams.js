@@ -94,7 +94,7 @@ function saveScan(g, a, rd, override) {
 }
 function updateAnalysis(g, a) {
   const k = markKey(a.type), keys = keysOf(a), plan = a.paper ? a.paper.plan : OMR.planOf(a), n = OMR.nQ(plan), right = Array(n).fill(0); let cnt = 0;
-  for (const s of roster(g)) { const sc = ((g.marks || {})[s.id] || {})[k + 'Scan']; if (!sc) continue; cnt++; const key = keys[sc.ver === 1 ? 'B' : 'A'];
+  for (const s of roster(g)) { const sc = ((g.marks || {})[s.id] || {})[k + 'Scan']; if (!sc) continue; cnt++; const key = keys[verL(sc.ver)];
     // per question of version A order: map B answers back through the paper (same question = same section position only for A); analysis uses each sheet's own order
     [...sc.ans].forEach((c, i) => { if ('ABC'.indexOf(c) === key[i]) right[i]++; }); }
   if (!cnt) return;
@@ -111,7 +111,7 @@ function vScan(g, a) {
     <div class="scanside"><div class="actions"><button class="primary" data-act="scancam" data-g="${esc(g.id)}" data-t="${a.type}">${ic('camera')} Start camera</button><label class="btn">${ic('upload')} Photos<input type="file" accept="image/*" multiple id="scanFiles" data-g="${esc(g.id)}" data-t="${a.type}" hidden></label></div>
     <p class="sub">Hold the phone above the sheet so the 4 black corner squares are visible. It reads by itself, beeps, and shows the result. The camera keeps going: show the next sheet after the mark appears. Unclear answers are shown in orange: tap the right letter, then Save.</p>
     <div id="scanResult"></div><div id="scanLog"></div><div id="scanStats">${scanStatsHtml(g, a)}</div><div id="scanMissing">${missingHtml(g, a)}</div></div></div>
-  ${card('Scanned', done.length ? done.map(s => { const m = g.marks[s.id]; return `<div class="row"><span class="t"><b>${esc(s.name)}</b><span class="muted">${(m[k + 'Scan'].doubts || []).length ? m[k + 'Scan'].doubts.length + ' checked by you · ' : ''}version ${m[k + 'Scan'].ver === 1 ? 'B' : 'A'}</span></span><span class="pill ${m[k] >= MAX[a.type] / 2 ? 'done' : 'late'}">${fmtPts(m[k])} / ${MAX[a.type]}</span><a class="btn ib" href="#/corrected/${g.id}/${a.type}/${encodeURIComponent(s.id)}" aria-label="Corrected sheet">${ic('file-text')}</a></div>`; }).join('') : empty('Nothing scanned yet.'), `<a class="link" href="#/grading/${g.id}/${a.type}">Marks and analysis ${ic('chevron-right')}</a>`)}`;
+  ${card('Scanned', done.length ? done.map(s => { const m = g.marks[s.id]; return `<div class="row"><span class="t"><b>${esc(s.name)}</b><span class="muted">${(m[k + 'Scan'].doubts || []).length ? m[k + 'Scan'].doubts.length + ' checked by you · ' : ''}version ${verL(m[k + 'Scan'].ver) === 'B' ? 'B' : 'A'}</span></span><span class="pill ${m[k] >= MAX[a.type] / 2 ? 'done' : 'late'}">${fmtPts(m[k])} / ${MAX[a.type]}</span><a class="btn ib" href="#/corrected/${g.id}/${a.type}/${encodeURIComponent(s.id)}" aria-label="Corrected sheet">${ic('file-text')}</a></div>`; }).join('') : empty('Nothing scanned yet.'), `<a class="link" href="#/grading/${g.id}/${a.type}">Marks and analysis ${ic('chevron-right')}</a>`)}`;
 }
 function showScanResult(g, a, rd, saved) {
   const host = $('#scanResult'); if (!host) return; const ov = SCAN.override = SCAN.override || {};
@@ -174,10 +174,11 @@ async function scanFiles(g, a, files) {
   nextPending(g, a);
 }
 
+const verL = v => v === 1 || v === 'B' ? 'B' : 'A';
 /* ---------- corrected sheets ---------- */
 function correctedResult(g, a, s) {
   const k = markKey(a.type), m = ((g.marks || {})[s.id] || {}), sc = m[k + 'Scan']; if (!sc) return null;
-  const plan = a.paper ? a.paper.plan : OMR.planOf(a), key = keysOf(a)[sc.ver === 1 ? 'B' : 'A'];
+  const plan = a.paper ? a.paper.plan : OMR.planOf(a), key = keysOf(a)[verL(sc.ver)];
   const qs = [...sc.ans].map((c, i) => { const v = c === 'M' ? -2 : 'ABC'.indexOf(c); return { a: v, key: key[i], ok: v >= 0 && v === key[i] }; });
   const right = qs.filter(q => q.ok).length, w = plan.writing ? (m[k + 'Writing'] ?? null) : null;
   return { qs, ver: sc.ver, mcq: right * plan.pts, w, total: right * plan.pts + (w || 0) };
@@ -202,7 +203,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act, g = b.dataset.g && groupById(b.dataset.g), a = g && b.dataset.t && g.assessments.find(x => x.type === b.dataset.t);
   try {
-    if (act === 'mkpaper') { if (a.paper && !confirm('Make a new paper? Versions A/B and the keys change (sheets already scanned keep their marks).')) return; const p = buildPaper(g, a, Date.now() % 1e9); queue({ type: 'set', path: aPath(g, a, 'paper'), value: p }); return toast('Paper ready: versions A and B'); }
+    if (act === 'mkpaper') { if (a.online && (a.online.open || roster(g).some(st => ((g.marks || {})[st.id] || {})[markKey(a.type) + 'Online']))) return toast('Locked: this test already has online results (or is running). Delete them first to make a new paper.'); if (a.paper && !confirm('Make a new paper? Versions A/B and the keys change (sheets already scanned keep their marks).')) return; const p = buildPaper(g, a, Date.now() % 1e9); queue({ type: 'set', path: aPath(g, a, 'paper'), value: p }); return toast('Paper ready: versions A and B'); }
     if (act === 'scancam') return startCamera(g, a);
     if (act === 'share-key') return shareText(b.dataset.k);
     if (act === 'scanfix') { SCAN.override[+b.dataset.q] = +b.dataset.v; const G = groupById(SCAN.g); return showScanResult(G, G.assessments.find(x => x.type === SCAN.a), SCAN.rd, false); }

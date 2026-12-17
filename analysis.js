@@ -20,7 +20,7 @@ function examStats(g, a) {
   if (V) for (const ver of ['A', 'B']) V[ver].map.forEach((m, i) => { if (!m) return; const it = items[m.id] = items[m.id] || { id: m.id, k: m.k, item: m.item, n: 0, right: 0, wrong: [0, 0, 0], blank: 0 }; it['no' + ver] = i + 1; });
   const verAvg = { A: [], B: [] };
   for (const r of rows) {
-    if (!r.sc || r.abs || !V) continue; const vv = V[r.sc.ver === 1 ? 'B' : 'A'], ps = per[r.s.id] = {}; if (r.v != null) verAvg[r.sc.ver === 1 ? 'B' : 'A'].push(r.v);
+    if (!r.sc || r.abs || !V) continue; const vv = V[verL(r.sc.ver)], ps = per[r.s.id] = {}; if (r.v != null) verAvg[verL(r.sc.ver)].push(r.v);
     [...r.sc.ans].forEach((c, i) => { const m = vv.map[i]; if (!m) return; const it = items[m.id], x = 'ABC'.indexOf(c), sk = skill[m.k] = skill[m.k] || { n: 0, r: 0 }, p = ps[m.k] = ps[m.k] || { n: 0, r: 0 };
       it.n++; sk.n++; p.n++; if (x === vv.key[i]) { it.right++; sk.r++; p.r++; } else if (x >= 0) it.wrong[m.ord[x]]++; else it.blank++; });
   }

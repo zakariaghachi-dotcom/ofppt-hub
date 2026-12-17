@@ -22,7 +22,7 @@ function autoHw(g, s) {
 }
 const hwSubs = (g, n) => ((g.hwSubs || {})[n]) || {};
 function hwStats(g, s) {
-  const hw = s.hw, subs = hwSubs(g, s.n), studs = roster(g), now = today(), past = !!(hw.due && now > hw.due) || hw.open === false;
+  const hw = s.hw, subs = hwSubs(g, s.n), studs = roster(g).filter(st => inSession(st, s) || subs[st.id]), now = today(), past = !!(hw.due && now > hw.due) || hw.open === false;
   const absent = new Set(s.absents || []);
   const rows = studs.map((st, i) => { const x = subs[st.id]; return { st, no: i + 1, x, state: x ? (x.late ? 'late' : 'done') : past ? 'missed' : 'todo', abs: absent.has(st.id) }; });
   const done = rows.filter(r => r.x), pct = r => r.x.max ? r.x.score / r.x.max * 100 : 0;
