@@ -102,7 +102,7 @@ function vHome() {
   for (const x of deadlines()) { const d = daysTo(x.due); if (d !== null && d <= 14) alerts.push({ cls: d < 0 ? 'urgent' : d <= 3 ? 'soon' : '', label: d < 0 ? 'Overdue' : d === 0 ? 'Today' : `In ${d} d`, g: x.g, text: x.text, href: x.kind === 'exam' ? '#/grading' : '#/admin' }); }
   for (const g of liveGroups()) for (const s of g.sessions) if (!s.doneDate && s.plannedDate && s.plannedDate < t) alerts.push({ cls: 'urgent', label: 'Confirm', g, text: `S${s.n} of ${fmt(s.plannedDate)}: taught? who was absent?`, href: `#/group/${g.id}/s/${s.n}` });
   for (const g of liveGroups()) for (const r of atRisk(g)) alerts.push({ cls: 'soon', label: 'Trainee', g, text: `${r.s.name}: ${r.a >= 3 ? r.a + ' absences' : 'CC average ' + r.avg.toFixed(1)}`, href: `#/group/${g.id}/t/${encodeURIComponent(r.s.id)}` });
-  return `${ls.get(LS.seenVersion) !== APP_VERSION ? `<div class="card new"><b>New in ${APP_VERSION}</b> · new look and logo · edit or delete answer sheets (Grading › trainee) · arrival date for late trainees · Removed trainees with Restore · demo trainee (group › Trainees) · Health check and end-of-year export (Settings) · online test fixes. <button data-act="seen">Got it</button></div>` : ''}
+  return `${ls.get(LS.seenVersion) !== APP_VERSION ? `<div class="card new"><b>New in ${APP_VERSION}</b> · new session plan (one workplace mission per session) · Listening: the audio is made automatically with Gemini voices (add your free key in Settings) and plays in the lesson (🎧), on the projector and on the trainee page · Speak up: public speaking technique every session, next speaker, 4-criteria marks, Presentations page. <button data-act="seen">Got it</button></div>` : ''}
   <div class="phead"><div class="hellobox">${ASSET.photo ? `<img class="me-photo" src="${ASSET.photo}" alt="">` : `<span class="me-photo ini">${esc((DATA.trainer.nom || 'Z G').split(' ').map(w => w[0]).slice(0, 2).join(''))}</span>`}<div><h1 class="hello">Welcome back, ${esc(name)}</h1><div class="sub">${esc(fmtLong(new Date()))}</div></div></div><div class="stools"><button class="headbtn" data-act="search" aria-label="Search (Ctrl+K)">${ic('search')}</button>${themeBtn()}<a class="headbtn btn" href="#/settings" aria-label="Settings">${ic('settings')}</a></div></div>
   ${etabBar()}<div class="dash">
     ${card(todayS.length ? "Today's class schedule" : 'Next class', focus.length ? `<div class="timeline">${focus.map(({ g, s }) => `<a class="tl" href="#/group/${g.id}/s/${s.n}"><span class="tt">${esc(s.plannedTime || '')}</span><span class="tdot" style="--c:${esc(g.color)}"></span><span class="tc" style="--c:${esc(g.color)}"><b>${esc(g.code)} · S${s.n} · ${esc(s.title)}</b><span>Room ${esc(s.room || g.room || '—')} · ${esc(fmt(s.plannedDate))}${assessFor(g, s.n).length ? ' · ' + assessFor(g, s.n).map(a => a.type).join(' + ') : ''}</span></span><span class="pill ${s.plannedDate === t ? 'warn' : ''}">${s.plannedDate === t ? 'Today' : esc(rel(s.plannedDate))}</span></a>`).join('')}</div>` : empty('No session planned. Send me your timetable.'), `<a class="link" href="#/planner">Week ${ic('chevron-right')}</a>`, 'span2')}
@@ -240,6 +240,8 @@ function vSession(g, s) {
       <div class="replan">${ic('calendar-off')} Session cancelled? <button data-act="replan" data-g="${esc(g.id)}" data-n="${s.n}">Move it and the next ones one week later</button></div>`)}
   ${dictateCard(g, s)}
   ${hwCard(g, s)}
+  ${listenCard(g, s)}
+  ${speakCard(g, s)}
   ${fbCard(g, s)}
   ${catchCard(g, s)}
   ${card('Reflection', `<form id="reflForm" data-g="${esc(g.id)}" data-n="${s.n}"><label>What worked</label><div class="chips">${['Role-play', 'Game', 'Reading', 'Grammar practice', 'Writing', 'Vocabulary'].map(x => `<label class="chipc"><input type="checkbox" name="worked" value="${x}" ${(r.worked || []).includes(x) ? 'checked' : ''}><span>${x}</span></label>`).join('')}</div>
@@ -276,6 +278,7 @@ function vClass(g, s) {
   return `${back('#/group/' + g.id + '/s/' + s.n, 'S' + s.n)}
   ${head(`${tag(g)}S${s.n} · ${esc(s.title)}`, 'Live class', `<span class="pill">${L.i + 1}/${st.length}</span>`)}
   ${classSteps(g, s, L)}
+  <div class="cards2">${listenCard(g, s)}${speakCard(g, s, L.absents)}</div>
   <div class="liveacts">${quizPool(g, s.n).length ? `<button class="btn wide present quizbtn" data-act="quiz" data-g="${esc(g.id)}" data-n="${s.n}">${ic('bulb')} Revision quiz · 5 min</button>` : ''}${(() => { const ra = remedialFor(g); return ra ? `<button class="btn wide present quizbtn" data-act="remedial" data-g="${esc(g.id)}" data-t="${ra.type}">${ic('bulb')} Remedial quiz · ${ra.type}</button>` : ''; })()}${lessonBtn(g, s, 'btn primary wide present', 'Present the lesson')}${(s.bank || []).length ? `<button class="btn wide present" data-act="exitticket" data-g="${esc(g.id)}" data-n="${s.n}">${ic('list-check')} Exit ticket · 3 questions</button>` : ''}<a class="btn wide present" href="#/livequiz/${g.id}/${s.n}">${ic('bolt')} Live quiz on their phones</a></div>
   <div class="live">
     <div class="card center timercard"><div class="sub">${esc(cur.label)}</div><div class="num xl" id="timer">--:--</div>${progBar(0, 'orange" id="tbarw')}<div class="sub">${st[L.i + 1] ? 'Next: ' + esc(st[L.i + 1].label) + ' · ' + st[L.i + 1].minutes + ' min' : 'Last step'}</div>
@@ -454,6 +457,7 @@ function vSettings() {
   const api = ls.get(LS.api) || '', p = ls.get(LS.pending, []), last = ls.get(LS.lastSync);
   return `${head('OFPPT Hub ' + APP_VERSION + ' · ' + (NATIVE ? 'Android' : 'web'), 'Settings')}
   ${healthCard()}
+  ${geminiCard()}
   ${photoCard()}
   ${myWaCard()}
   ${exportCard()}
@@ -461,7 +465,7 @@ function vSettings() {
   ${card('Drive sync', `<p class="sub">${api ? 'Connected to your Drive.' : 'Not connected yet.'}</p><label>Setup link (from the Drive document “lien de configuration”)</label><input id="linkIn" placeholder="https://zakariaghachi-dotcom.github.io/ofppt-hub/#/setup?api=…"><div class="actions"><button class="primary" data-act="link">Connect with this link</button><button data-act="sync">${ic('refresh')} Sync now</button></div><p class="sub">Last sync: ${last ? new Date(last).toLocaleString('en-GB') : '—'} · waiting changes: ${p.length}</p>`)}
   ${etabCard()}
   ${card('Change of establishment', `<p class="sub">Current: <b>${esc(curEtab().name)}</b>. Moving (e.g. to Guelmim)? Step by step: new establishment, new groups, close the old ones, letter.</p><div class="actions"><a class="btn" href="#/move">${ic('building')} Change of establishment</a></div>`)}
-  ${card('Absence alerts', `<label>Alert from this number of absences</label><input type="number" min="1" max="10" data-act="abslimit" value="${ABS_LIMIT()}"><p class="sub">The trainee page, live quiz, backups, lesson editing and the profile photo need the sync script v11: open the Drive document “OFPPT Hub – script de synchro v11 (à copier)”.</p>`)}
+  ${card('Absence alerts', `<label>Alert from this number of absences</label><input type="number" min="1" max="10" data-act="abslimit" value="${ABS_LIMIT()}"><p class="sub">The trainee page, live quiz, backups, lesson editing and the profile photo need the sync script v12: open the Drive document “OFPPT Hub – script de synchro v12 (à copier)”.</p>`)}
   ${card('Backups', `<p class="sub">A copy of all your data is kept every day for 14 days.</p><div class="actions"><a class="btn" href="#/backups">${ic('archive')} See and restore</a></div>`)}
   ${card('Offline files', `<p class="sub">${offlineKeys.size} file(s) on this device, updated at every sync.</p><div class="actions"><button data-act="dlall">${ic('download')} Update now</button></div>`)}
   ${NATIVE ? '' : card('Install', `<p><b>Android:</b> <a class="link" href="download/OFPPT-Hub.apk">download the app (APK)</a>, then open it to install.</p><p><b>Laptop:</b> “Install” icon in the Chrome or Edge address bar.</p>`)}
@@ -509,6 +513,7 @@ function render() {
     [/^#\/grading(?:\/([^/]+))?(?:\/([^/]+))?(?:\/(.+))?/, m => { cur = 'grading'; return vGrading(m[1], m[2], m[3] && decodeURIComponent(m[3])); }],
     [/^#\/insights(?:\/([^/]+))?/, m => { cur = 'insights'; return vInsights(m[1]); }],
     [/^#\/slips\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vSlips(g); }],
+    [/^#\/speak\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'groups'; return g && vSpeak(g); }],
     [/^#\/sheet\/([^/]+)\/([^/]+)\/(.+)$/, m => { const g = groupById(m[1]); cur = 'grading'; return g && vSheet(g, g.assessments.find(x => x.type === m[2]), decodeURIComponent(m[3])); }],
     [/^#\/online\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vOnline(g, g.assessments.find(x => x.type === m[2])); }],
     [/^#\/writings\/([^/]+)\/([^/]+)/, m => { const g = groupById(m[1]); cur = 'tests'; return g && vWritings(g, g.assessments.find(x => x.type === m[2])); }],
@@ -532,7 +537,7 @@ function render() {
     [/^#\/messages(?:\/([^/]+))?(?:\/([^/]+))?(?:\/(.+))?/, m => { cur = 'messages'; return vMessages(m[1], m[2], m[3] && decodeURIComponent(m[3])); }],
     [/^#\/dev/, () => { cur = 'dev'; return vDev(); }],
     [/^#\/claude/, () => { cur = 'claude'; return vClaude(); }],
-    [/^#\/settings/, () => { cur = 'settings'; return vSettings(); }],
+    [/^#\/settings/, () => { cur = 'settings'; if (!GEM) setTimeout(geminiStatus, 50); return vSettings(); }],
     [/^#\/backups/, () => { cur = 'settings'; return vBackups(); }],
     [/^#\/library/, () => { cur = 'library'; return vLibrary(); }],
     [/^#\/newgroup(?:\/([^/]+))?/, m => { cur = 'groups'; return vNewGroup(m[1]); }],

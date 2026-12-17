@@ -1,5 +1,6 @@
 /**
  * OFPPT Hub — Drive sync script v8 (Zakaria GHACHI).
+ * - v12: listening audio made automatically with Gemini text-to-speech (free API key kept in Script Properties), public speaking marks
  * - v11: arrival date (students[].joined), removed trainees, sign-in prefers current group, lessons hidden during an open online test, leave time, otreset, version B fix
  * - v10: online tests (CC/EFM): code, timer, autosave, server scoring, instant feedback, live monitor, close + marks
  * - v9: speaking homework (recording → inbox kind hwaudio), catch-up and mock-test results, my mistakes, DP read-only page (action dp), class WhatsApp link + teacher's WhatsApp username
@@ -25,7 +26,7 @@ const IDS = {
   backups: '1860Y1Fzm_tBGRY_aD_440uOSP2uwnO0V', uploads: '13cGRuR7CbKAoPzZJlTuNCPn8fY4xFvkS',
   picDoc: '1YDKTjY6K3OTdaEWyHY5mknXOiyqg9L3X0a7tB7mVTNU', assets: '1OMnaiiyo1XGR351TFxOIQkg7GYWI6jD8'
 };
-const SCRIPT_VERSION = 11;
+const SCRIPT_VERSION = 12;
 
 __OPS__
 
@@ -52,6 +53,7 @@ function withLock_(fn) { const l = LockService.getScriptLock(); l.waitLock(25000
 
 /* Claude → app: every JSON file in the outbox is {ops:[...], note:"..."}; applied in name order, then trashed. */
 function applyOutbox_() {
+  try { ttsPending_(); } catch (e) { console.warn('tts ' + e); }
   try { const c = CacheService.getScriptCache(); if (!c.get('pics')) { c.put('pics', '1', 600); picturesFromDoc_(); } } catch (e) { console.warn(e); }
   const folder = DriveApp.getFolderById(IDS.outbox), files = []; const it = folder.getFiles();
   while (it.hasNext()) files.push(it.next());
@@ -111,6 +113,7 @@ function doGet(e) {
   if (action === 'backups') return out_({ backups: list_(IDS.backups) });
   if (action === 'liveres') return out_(liveRes_(p));
   if (action === 'otmonitor') return out_(otMonitor_(p));
+  if (action === 'geministatus') return out_({ ok: true, key: !!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY'), model: PropertiesService.getScriptProperties().getProperty('TTS_MODEL') || TTS_MODELS_[0], today: JSON.parse(PropertiesService.getScriptProperties().getProperty('TTS_COUNT') || '{}') });
   return out_({ error: 'unknown action' });
 }
 
@@ -121,6 +124,8 @@ function doPost(e) {
   if (['livejoin', 'liveans', 'ask', 'fb', 'progress', 'tel', 'catchup', 'mock'].indexOf(body.action) >= 0) return out_(traineePost_(body));
   if (body.key !== KEY) return out_({ error: 'unauthorized' });
   if (body.action === 'live') return out_(liveSet_(body));
+  if (body.action === 'setgemini') { if (body.gkey) PropertiesService.getScriptProperties().setProperty('GEMINI_KEY', String(body.gkey).trim()); else PropertiesService.getScriptProperties().deleteProperty('GEMINI_KEY'); return out_({ ok: true }); }
+  if (body.action === 'tts') return out_(withLock_(() => ttsMake_(body.gid, +body.n, true)));
   if (['otclose', 'otextra', 'otreopen', 'otreset'].indexOf(body.action) >= 0) return out_(otTeacher_(body));
   if (body.action === 'savelesson') return out_(saveLesson_(body));
   if (body.action === 'restore') return out_(restore_(body));
@@ -252,6 +257,7 @@ function trainee_(p) {
     return { n: x.n, title: x.title, objective: x.objective || '', date: x.doneDate || x.plannedDate || '', done: !!x.doneDate, before: before,
       absent: !before && (x.absents || []).indexOf(s.id) >= 0, late: (x.lates || []).indexOf(s.id) >= 0,
       recap: x.doneDate || x.recapOpen ? (x.recap || null) : null, summary: x.doneDate || x.recapOpen ? (x.summary || null) : null,
+      listening: (x.doneDate || x.recapOpen) && x.listening && x.listening.audioFileId ? { title: x.listening.title || '', audio: x.listening.audioFileId, secs: x.listening.secs || 0, lines: x.listening.lines || [], tasks: x.listening.tasks || null } : null,
       practice: x.doneDate ? (x.bank || []).filter(b => b.k !== 'reading').map(b => ({ q: b.q, o: b.o, c: b.c, k: b.k, why: b.why || '' })) : [],
       hw: showHw ? hwPublic_(x.hw, sub) : null, hwSub: sub ? { at: sub.at, score: sub.score, max: sub.max, marks: sub.marks, ans: sub.ans, late: !!sub.late, wMark: sub.wMark == null || sub.wPending ? null : sub.wMark, wMax: sub.wMax || null, wNote: sub.wPending ? '' : (sub.wNote || '') } : null };
   });
@@ -275,7 +281,8 @@ function trainee_(p) {
   const catchup = Object.keys(g.catchup || {}).filter(n => (g.catchup[n] || {})[s.id]).map(Number), mocks = {};
   Object.keys(g.mocks || {}).forEach(t => { const v = (g.mocks[t] || {})[s.id]; if (v) mocks[t] = v; });
   const online = (g.assessments || []).filter(a => a.online && a.online.pack && a.online.mode !== 'paper' && (a.online.open || otGet_(g.id, a.type, s.id))).map(a => { const at = otGet_(g.id, a.type, s.id); return { type: a.type, minutes: a.online.minutes, open: !!a.online.open, started: !!at, done: !!(at && at.done), writing: !!a.online.pack.writing, n: a.online.pack.n }; });
-  return { ok: true, testLock: lock, online: online, mistakes: mistakes.slice(-60), catchup: catchup, mocks: mocks, teacherWa: (data.trainer || {}).wa || '', points: pts_(s.id), streak: streak, board: board, questions: mine, faq: faq, fbDone: fbDone, progress: (g.progress || {})[s.id] || null,
+  const speak = (g.sessions || []).map(x => ({ n: x.n, r: ((g.speak || {})[x.n] || {})[s.id] })).filter(z => z.r);
+  return { ok: true, testLock: lock, online: online, speak: speak, mistakes: mistakes.slice(-60), catchup: catchup, mocks: mocks, teacherWa: (data.trainer || {}).wa || '', points: pts_(s.id), streak: streak, board: board, questions: mine, faq: faq, fbDone: fbDone, progress: (g.progress || {})[s.id] || null,
     archived: g.archived ? { at: g.archived, until: g.archiveUntil || '' } : null,
     trainee: { name: s.name, prenom: s.prenom || '', id: s.id, tel: s.tel || '' }, group: { id: g.id, code: g.code, filiere: g.filiere, module: g.module, room: g.room || '', time: g.time || '', color: g.color || '#1F7A80', etab: etabName_(data, g), waLink: g.waLink || '' },
     teacher: (data.trainer || {}).nom || '', sessions: sessions, tests: tests, absences: held.filter(x => (x.absents || []).indexOf(s.id) >= 0).length, held: held.filter(x => !s.joined || x.doneDate >= s.joined).length, joined: s.joined || null,
@@ -508,4 +515,50 @@ function otTeacher_(b) {
     log_(data, 'app', [{ type: 'otclose', group: g.id, assessment: a.type }]); write_(data); CACHE_().remove('otpk:' + g.id + ':' + a.type);
     return { ok: true, data: data };
   });
+}
+
+/* ---------- v12: listening audio with Gemini text-to-speech ----------
+   sessions[].listening = {title, speakers:[{name, voice, style}] (max 2), lines:[[name, text]], direction, audioFileId, audioAt, audioError}
+   The free key (Settings › Listening voices) is kept in Script Properties GEMINI_KEY. Free tier ≈ 10 requests a day, so at most 4 per day here. */
+const TTS_MODELS_ = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'];
+function ttsCount_(add) { const P = PropertiesService.getScriptProperties(), d = Utilities.formatDate(new Date(), 'America/Los_Angeles', 'yyyy-MM-dd'); let c = JSON.parse(P.getProperty('TTS_COUNT') || '{}'); if (c.d !== d) c = { d: d, n: 0 }; if (add) { c.n++; P.setProperty('TTS_COUNT', JSON.stringify(c)); } return c.n; }
+function ttsPending_() {
+  if (!PropertiesService.getScriptProperties().getProperty('GEMINI_KEY') || ttsCount_() >= 4) return;
+  const data = read_(); let job = null;
+  (data.groups || []).filter(g => !g.archived).forEach(g => (g.sessions || []).forEach(x => { const L = x.listening; if (!job && L && (L.lines || []).length && !L.audioFileId && !(L.audioError && L.tries >= 3)) job = [g.id, x.n]; }));
+  if (job) withLock_(() => ttsMake_(job[0], job[1], false));
+}
+function wav_(pcm, rate) {
+  const n = pcm.length, h = [], s4 = v => [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >> 24) & 255], s2 = v => [v & 255, (v >> 8) & 255], str = t => t.split('').map(c => c.charCodeAt(0));
+  [].push.apply(h, str('RIFF')); [].push.apply(h, s4(36 + n)); [].push.apply(h, str('WAVEfmt ')); [].push.apply(h, s4(16)); [].push.apply(h, s2(1)); [].push.apply(h, s2(1));
+  [].push.apply(h, s4(rate)); [].push.apply(h, s4(rate * 2)); [].push.apply(h, s2(2)); [].push.apply(h, s2(16)); [].push.apply(h, str('data')); [].push.apply(h, s4(n));
+  return h.map(b => b > 127 ? b - 256 : b).concat(pcm);
+}
+function ttsMake_(gid, n, manual) {
+  const P = PropertiesService.getScriptProperties(), key = P.getProperty('GEMINI_KEY'); if (!key) return { error: 'nokey' };
+  const data = read_(), g = (data.groups || []).filter(x => x.id === gid)[0], x = g && (g.sessions || []).filter(y => y.n === n)[0], L = x && x.listening;
+  if (!L || !(L.lines || []).length) return { error: 'noscript' };
+  const sp = (L.speakers || []).slice(0, 2), names = sp.map(z => z.name);
+  const text = (L.direction ? L.direction + '\n' : 'Read this workplace conversation aloud, naturally, at a clear pace for English learners.\n') + sp.map(z => z.style ? z.name + ': ' + z.style : '').filter(String).join('\n') + '\n\n' + L.lines.map(l => (names.length > 1 ? l[0] + ': ' : '') + l[1]).join('\n');
+  const speech = names.length > 1 ? { multiSpeakerVoiceConfig: { speakerVoiceConfigs: sp.map((z, i) => ({ speaker: z.name, voiceConfig: { prebuiltVoiceConfig: { voiceName: z.voice || ['Kore', 'Puck'][i] } } })) } }
+    : { voiceConfig: { prebuiltVoiceConfig: { voiceName: (sp[0] && sp[0].voice) || 'Kore' } } };
+  const models = [P.getProperty('TTS_MODEL')].concat(TTS_MODELS_).filter((m, i, a) => m && a.indexOf(m) === i);
+  let res = null, err = '';
+  for (const m of models) {
+    ttsCount_(true);
+    const r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': key },
+      payload: JSON.stringify({ contents: [{ parts: [{ text: text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: speech } }) });
+    const code = r.getResponseCode(), j = JSON.parse(r.getContentText() || '{}');
+    if (code === 200) { const part = (((j.candidates || [])[0] || {}).content || {}).parts; const d = part && part.filter(p => p.inlineData)[0]; if (d) { res = { m: m, b64: d.inlineData.data, mime: d.inlineData.mimeType || '' }; break; } err = 'no audio'; }
+    else { err = code + ' ' + ((j.error || {}).message || '').slice(0, 160); if (code === 429) break; }
+  }
+  if (!res) { L.audioError = err; L.tries = (L.tries || 0) + 1; write_(data); return { error: 'tts', detail: err }; }
+  P.setProperty('TTS_MODEL', res.m);
+  const rate = +((res.mime.match(/rate=(\d+)/) || [])[1] || 24000), bytes = Utilities.base64Decode(res.b64);
+  const f = DriveApp.getFolderById(IDS.lessons).createFile(Utilities.newBlob(wav_(bytes, rate), 'audio/wav', g.code + ' S' + n + ' - listening - ' + (L.title || 'audio') + '.wav'));
+  try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { }
+  if (L.audioFileId) try { DriveApp.getFileById(L.audioFileId).setTrashed(true); } catch (e) { }
+  L.audioFileId = f.getId(); L.audioAt = new Date().toISOString(); L.secs = Math.round(bytes.length / (rate * 2)); delete L.audioError; delete L.tries;
+  log_(data, manual ? 'app' : 'auto', [{ type: 'tts', group: g.id, n: n }]); write_(data);
+  return { ok: true, fileId: f.getId(), secs: L.secs, data: manual ? data : undefined };
 }
